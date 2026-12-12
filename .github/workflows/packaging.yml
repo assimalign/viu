@@ -454,7 +454,7 @@ jobs:
               -Archive $fileRoutingArchive `
               -Package $fileRoutingPackage `
               -EntryNames @(
-                'lib/net10.0/Assimalign.Viu.FileRouting.dll',
+                'lib/net11.0/Assimalign.Viu.FileRouting.dll',
                 'build/Assimalign.Viu.FileRouting.props',
                 'analyzers/dotnet/cs/Assimalign.Viu.Generators.FileRouting.dll',
                 'analyzers/dotnet/cs/Assimalign.Viu.Syntax.dll',

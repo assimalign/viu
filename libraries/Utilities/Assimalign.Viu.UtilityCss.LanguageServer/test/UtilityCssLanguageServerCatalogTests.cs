@@ -26,7 +26,7 @@ public sealed class UtilityCssLanguageServerCatalogTests
                 projectDirectory,
                 "obj",
                 "Debug",
-                "net10.0",
+                "net11.0",
                 "utilitycss");
             var manifestPath = Path.Combine(
                 sidecarDirectory,

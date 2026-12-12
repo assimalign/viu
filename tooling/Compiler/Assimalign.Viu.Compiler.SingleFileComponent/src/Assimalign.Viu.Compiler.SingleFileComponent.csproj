@@ -2,9 +2,9 @@
   <PropertyGroup>
     <!-- This shared .viu -> C# projection core ([V01.01.06.11]) runs in
          TWO build-time hosts — the Assimalign.Viu.Generators.Syntax Roslyn source generator (analyzer
-         sandbox, netstandard2.0) AND the net10.0 Assimalign.Viu.LanguageService — so it targets the
+         sandbox, netstandard2.0) AND the net11.0 Assimalign.Viu.LanguageService — so it targets the
          analyzer TFM alias, the same central property the Assimalign.Viu.Syntax.* parsers and the sibling
-         Assimalign.Viu.Compiler.Css core use, never a hardcoded string. Its net10.0 test project
+         Assimalign.Viu.Compiler.Css core use, never a hardcoded string. Its net11.0 test project
          references it normally. -->
     <TargetFramework>$(TargetFrameworkForAnalyzers)</TargetFramework>
     <IsPackable>false</IsPackable>

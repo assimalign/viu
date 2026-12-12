@@ -2,7 +2,7 @@
 // definition of the DOM knowledge lists, written against the lowest common denominator
 // (netstandard2.0-compatible C#: constants only, no modern BCL APIs) so the Roslyn template
 // compiler (a netstandard2.0 generator host) links THIS FILE via <Compile Include="..."/>
-// while the net10.0 runtime exposes it through DomKnowledge's frozen lookups. Multi-targeting
+// while the net11.0 runtime exposes it through DomKnowledge's frozen lookups. Multi-targeting
 // multi-targeting the ServerRenderer assembly was rejected: it would tax every hot-path file with
 // polyfills for one consumer. See the Assimalign.Viu.ServerRenderer.DomKnowledgeFixture project,
 // which proves the

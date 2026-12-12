@@ -10,7 +10,7 @@ namespace Assimalign.Viu.ServerRenderer.Tests;
 // Pins Viu's DOM knowledge tables against their defining specifications (WHATWG HTML for void
 // elements and boolean attributes, SVG 2 and MathML Core for the element and attribute tables),
 // plus the one-authoritative-definition contract: the netstandard2.0 generator fixture must agree
-// with the net10.0 frozen tables member-for-member.
+// with the net11.0 frozen tables member-for-member.
 public class DomKnowledgeTests
 {
     [Theory]

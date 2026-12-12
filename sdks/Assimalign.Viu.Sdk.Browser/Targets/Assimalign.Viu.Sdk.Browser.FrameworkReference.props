@@ -4,7 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <KnownFrameworkReference Include="Assimalign.Viu.App.Browser"
-            TargetFramework="net10.0"
+            TargetFramework="net11.0"
             RuntimeFrameworkName="Assimalign.Viu.App.Browser"
             DefaultRuntimeFrameworkVersion="$(ViuBrowserAppFrameworkVersion)"
             LatestRuntimeFrameworkVersion="$(ViuBrowserAppFrameworkVersion)"

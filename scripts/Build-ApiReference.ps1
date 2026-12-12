@@ -121,7 +121,7 @@ try {
     }
     # Docfx rejects different physical copies of the same assembly. Use staged public assemblies,
     # its .NET 10 host's managed runtime dependencies, and restored third-party compile references.
-    # Keep docfx's own four core/facade selections: replacing those breaks its mixed net10.0 /
+    # Keep docfx's own four core/facade selections: replacing those breaks its mixed net11.0 /
     # netstandard2.0 metadata compilation (CS0518). Never feed native runtime DLLs to Roslyn.
     $canonicalReferences = [ordered]@{}
     foreach ($assembly in Get-ChildItem -LiteralPath $assemblies.FullName -Filter '*.dll' -File | Sort-Object Name) {

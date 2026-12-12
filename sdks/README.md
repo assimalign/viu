@@ -21,7 +21,7 @@ A component library uses the base SDK:
 ```xml
 <Project Sdk="Assimalign.Viu.Sdk">
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
     </PropertyGroup>
 </Project>
 ```
@@ -81,7 +81,7 @@ compatibility path:
 ```xml
 <Project Sdk="Assimalign.Viu.Sdk.Browser">
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
     </PropertyGroup>
 </Project>
 ```
@@ -130,6 +130,7 @@ work in Visual Studio, Rider, and the dotnet CLI with no installer and no admini
 | Runtime inspection | An application explicitly references `Assimalign.Viu.DevTools` and sets `ViuEnableDevTools=true`; the base SDK fixes Core's linker feature switch and the package conditionally flows its postMessage asset |
 | Static prerendering | The base SDK's opt-in `ViuStaticPrerender` target invokes an explicitly designated server project after publish; the host-neutral ServerRenderer helper emits complete hydratable documents from the published host page ([static-prerender guide](Assimalign.Viu.Sdk/docs/STATIC-PRERENDER.md)) |
 | Publish budgets | Browser-only publish hooks measure trimmed/AOT payload; base component libraries do not load them |
+| Hidden `Microsoft.Extensions.*` framework assemblies | Since .NET 11, `Microsoft.NETCore.App` carries `Microsoft.Extensions.*.Abstractions`, `Options`, `Primitives`, and the Logging and Options source generators. The base SDK's [Targets/Assimalign.Viu.Sdk.FrameworkExtensions.targets](Assimalign.Viu.Sdk/Targets/Assimalign.Viu.Sdk.FrameworkExtensions.targets) removes them from compile references and analyzers after the targeting pack resolves, so naming one of their types fails with CS0234. They stay in the shared framework at run time, NuGet packages are untouched, a project that references `Microsoft.AspNetCore.App` keeps them, and `ViuHideFrameworkExtensions=false` turns the hide off |
 
 The two framework references resolve through three framework packages:
 
@@ -137,7 +138,7 @@ The two framework references resolve through three framework packages:
 | --- | --- | --- |
 | `Assimalign.Viu.App.Ref` | Reactivity, Components, State, and Core reference assemblies; `data/FrameworkList.xml`; four-entry `data/PackageOverrides.txt`; `analyzers/dotnet/cs/` generator closure | Base and Browser compile time |
 | `Assimalign.Viu.App.Browser.Ref` | Browser reference assembly, `data/FrameworkList.xml`, and the Browser package-override entry | Browser compile time |
-| `Assimalign.Viu.App.Browser.Runtime.browser-wasm` | Base-plus-Browser implementation closure under `runtimes/browser-wasm/lib/net10.0/` plus `data/RuntimeList.xml` | Browser build/publish |
+| `Assimalign.Viu.App.Browser.Runtime.browser-wasm` | Base-plus-Browser implementation closure under `runtimes/browser-wasm/lib/net11.0/` plus `data/RuntimeList.xml` | Browser build/publish |
 
 The base framework is deliberately targeting-only and has no runtime package.
 `Assimalign.Viu.ServerRenderer` remains an ordinary opt-in package, not another framework segment.

@@ -4,7 +4,7 @@
 # cannot run before the repository that contains it is checked out.
 name: Set up .NET for Viu
 description: >-
-  .NET 10 SDK (pinned by global.json), NuGet + workload-pack caching, and optionally the
+  .NET 11 SDK (pinned by global.json), NuGet + workload-pack caching, and optionally the
   wasm-tools workload for builds that target browser-wasm.
 
 inputs:

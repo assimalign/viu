@@ -4,13 +4,13 @@
          in TWO build-time hosts that are both netstandard2.0 — the Assimalign.Viu.Generators.Syntax Roslyn
          source generator (analyzer sandbox) AND the ViuBundleCss MSBuild task — so it targets the analyzer
          TFM alias, the same central property the Assimalign.Viu.Syntax.* parsers use, never a hardcoded
-         string. Its net10.0 test project references it normally. -->
+         string. Its net11.0 test project references it normally. -->
     <TargetFramework>$(TargetFrameworkForAnalyzers)</TargetFramework>
     <IsPackable>false</IsPackable>
     <!-- IsAotCompatible is intentionally not set: tooling projects do not inherit the runtime-library
          default, and the AOT analyzers require net8.0+. This assembly is consumed at build time by the
          generator and the bundling task, never shipped into the
-         WASM app; the runtime AOT boundary is enforced on the generator's OUTPUT, which is ordinary net10.0
+         WASM app; the runtime AOT boundary is enforced on the generator's OUTPUT, which is ordinary net11.0
          code. -->
   </PropertyGroup>
   <ItemGroup>

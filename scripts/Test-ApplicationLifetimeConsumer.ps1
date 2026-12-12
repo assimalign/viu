@@ -755,7 +755,7 @@ try {
         # vulnerability service. Keeping the audit out of the isolated restore
         # also makes OfflinePackageDirectory a genuinely offline lane.
         '-p:NuGetAudit=false',
-        # Some Visual Studio SDK installations omit the optional net10.0 prune
+        # Some Visual Studio SDK installations omit the optional net11.0 prune
         # data. Use it when present, but do not make that host-install detail a
         # prerequisite for validating Viu's targeting pack.
         '-p:AllowMissingPrunePackageData=true'
@@ -800,7 +800,7 @@ try {
     $componentEvaluation = [System.IO.File]::ReadAllText(
         $preprocessedComponentProject)
     # Microsoft.NET.Sdk itself declares KnownWebAssemblySdkPack metadata for
-    # every net10.0 project, so its preprocessed XML contains the pack name even
+    # every net11.0 project, so its preprocessed XML contains the pack name even
     # when the WebAssembly SDK is not imported. The Viu Browser identifiers are
     # the package-owned markers that distinguish an actual Browser import.
     foreach ($browserOnlyMarker in @(

@@ -106,7 +106,7 @@ core compatibility target (owner decision, 2026-08-13).
 
 - **One public type per file**; the filename is the type name.
 - **Extension methods use the C# `extension(...)` member syntax, never a `this` parameter.** This
-  repo's preview language version supports the syntax for both `net10.0` and `netstandard2.0`
+  repo's preview language version supports the syntax for both `net11.0` and `netstandard2.0`
   projects:
 
   ```csharp

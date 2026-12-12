@@ -29,8 +29,8 @@ guarantees):
 
 ## Prerequisites
 
-- **The .NET SDK** pinned in the repo's [`global.json`](../../global.json) — currently **`10.0.301`**
-  (any `10.0.3xx` SDK in the same feature band works). Check with:
+- **The .NET SDK** pinned in the repo's [`global.json`](../../global.json) — currently **`11.0.100`**
+  (any `11.0.1xx` SDK in the same feature band works). Check with:
 
   ```sh
   dotnet --version
@@ -140,12 +140,12 @@ package version produced by `Install-Local.ps1` (it tracks the repo's
 ```json
 {
     "sdk": {
-        "version": "10.0.300",
+        "version": "11.0.100",
         "rollForward": "latestFeature"
     },
     "msbuild-sdks": {
-        "Assimalign.Viu.Sdk": "10.0.1-preview.2",
-        "Assimalign.Viu.Sdk.Browser": "10.0.1-preview.2"
+        "Assimalign.Viu.Sdk": "11.0.0-preview.2",
+        "Assimalign.Viu.Sdk.Browser": "11.0.0-preview.2"
     }
 }
 ```
@@ -171,7 +171,7 @@ pattern):
 <Project Sdk="Assimalign.Viu.Sdk.Browser">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <!-- Let the WebAssembly SDK resolve the index.html boot placeholders
              (the importmap and the main#[.{fingerprint}].js reference) at build
              and publish. Viu CSS-link injection is independent of this switch. -->
@@ -559,7 +559,7 @@ reactively, and the styles from `AppStyles.viu` are applied through the auto-inj
 dotnet publish -c Release
 ```
 
-The published `bin/Release/net10.0/publish/wwwroot` contains:
+The published `bin/Release/net11.0/publish/wwwroot` contains:
 
 - your compiled component and the Viu framework assemblies, fingerprinted and trimmed, under
   `_framework/` (e.g. `HelloViu.<hash>.wasm`, `Assimalign.Viu.Core.<hash>.wasm`, …);

@@ -6,7 +6,7 @@ namespace Assimalign.Viu.Syntax.Templates;
 /// <summary>
 /// The text and naming helpers the transform pipeline needs. They live here, not in a shared runtime
 /// assembly, because the compiler front end targets netstandard2.0 to load inside Roslyn and must not
-/// depend on the net10.0 runtime. The casing rules are a <b>frozen contract</b>: the compiler derives a
+/// depend on the net11.0 runtime. The casing rules are a <b>frozen contract</b>: the compiler derives a
 /// prop or handler name here, and the runtime must derive the identical name from the same input, so a
 /// change on either side is a change to both.
 /// </summary>

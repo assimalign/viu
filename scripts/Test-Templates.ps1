@@ -578,7 +578,7 @@ try {
     )
     $consumerMsBuildProperties = @(
         '-p:NuGetAudit=false',
-        # Some Visual Studio SDK installations omit the optional net10.0 prune data.
+        # Some Visual Studio SDK installations omit the optional net11.0 prune data.
         # That host-install detail is not part of the template package contract.
         '-p:AllowMissingPrunePackageData=true'
     )

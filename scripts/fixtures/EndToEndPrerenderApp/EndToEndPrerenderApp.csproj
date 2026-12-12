@@ -1,6 +1,6 @@
 <Project Sdk="Assimalign.Viu.Sdk.Browser">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <!-- The fixture's explicit readiness probe uses the source-generated JavaScript interop stub. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

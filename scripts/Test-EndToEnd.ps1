@@ -1103,7 +1103,7 @@ if (-not $HotReload) {
         'wwwroot/index.html'
     $serverMarkupAssembly = Join-Path `
         (Split-Path $serverMarkupProject -Parent) `
-        "bin/$Configuration/net10.0/EndToEndServerMarkup.dll"
+        "bin/$Configuration/net11.0/EndToEndServerMarkup.dll"
     Invoke-DotNet `
         -Description 'Generating SSR markup through ServerRenderAdaptor' `
         -Arguments @($serverMarkupAssembly, $generatedIndexPath)
@@ -1240,7 +1240,7 @@ if (-not $HotReload) {
             '-warnaserror')
     $harnessOutputDirectory = Join-Path `
         (Split-Path $harnessProject -Parent) `
-        "bin/$Configuration/net10.0"
+        "bin/$Configuration/net11.0"
     $harnessAssembly = Join-Path `
         $harnessOutputDirectory `
         'Assimalign.Viu.Testing.EndToEnd.dll'

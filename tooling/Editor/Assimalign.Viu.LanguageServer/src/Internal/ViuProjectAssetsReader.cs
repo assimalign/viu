@@ -146,7 +146,7 @@ internal static class ViuProjectAssetsReader
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Target selection: the RID-less entry of targets whose key equals the restored TFM. The
-        // RID-specific targets (net10.0/browser-wasm) are ignored — compile assets are identical
+        // RID-specific targets (net11.0/browser-wasm) are ignored — compile assets are identical
         // by construction and the RID-less target always exists.
         if (!TryGetObject(root, "targets", out var targets) ||
             !TryGetObject(root, "project", out var project) ||

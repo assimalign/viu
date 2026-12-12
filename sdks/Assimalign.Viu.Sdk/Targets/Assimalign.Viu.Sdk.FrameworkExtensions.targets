@@ -1,0 +1,46 @@
+<Project>
+    <!--
+        Hides the Microsoft.Extensions.* assemblies of the Microsoft.NETCore.App shared framework from
+        the compiler.
+
+        Since .NET 11, Microsoft.NETCore.App carries Microsoft.Extensions.*.Abstractions, Options,
+        Primitives, and the Logging and Options source generators. A Viu component library or browser
+        application takes no Microsoft.Extensions dependency: services flow through the component
+        model's own seams (context.Services and the ambient reactive scope). After the .NET SDK resolves
+        the targeting pack, this target removes those assemblies from the compile references and those
+        generators from the analyzers, so code that names one of their types fails to compile (CS0234)
+        and editors do not offer them beside Viu's own surface.
+
+        The hide is partial. The assemblies stay in the shared framework at run time; a framework cannot
+        be subset. Only Reference and Analyzer items whose FrameworkReferenceName is
+        Microsoft.NETCore.App are removed, so a NuGet package that brings Microsoft.Extensions.* is a
+        package reference and stays untouched. A package compiled against one of these types fails with
+        CS0012 where such a type appears in what the project uses.
+
+        A project that references the Microsoft.AspNetCore.App framework keeps them automatically:
+        since .NET 11 that framework no longer carries the abstractions itself, and its public API
+        (WebApplicationBuilder.Services, ILogger<T> injection) is typed against them. The Viu server
+        host template, the static-prerender host, and the SDK's own run host are such projects.
+
+        Set ViuHideFrameworkExtensions to false to keep them in any other project.
+    -->
+    <PropertyGroup>
+        <ViuHideFrameworkExtensions Condition="'$(ViuHideFrameworkExtensions)' == ''">true</ViuHideFrameworkExtensions>
+    </PropertyGroup>
+
+    <Target Name="ViuHideFrameworkExtensions"
+            AfterTargets="ResolveTargetingPackAssets"
+            Condition="'$(ViuHideFrameworkExtensions)' == 'true'">
+        <PropertyGroup>
+            <_ViuReferencesAspNetCoreFramework Condition="'@(FrameworkReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.App'))' != ''">true</_ViuReferencesAspNetCoreFramework>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(_ViuReferencesAspNetCoreFramework)' != 'true'">
+            <Reference Remove="@(Reference)"
+                Condition="'%(Reference.FrameworkReferenceName)' == 'Microsoft.NETCore.App'
+                           AND $([System.String]::Copy('%(Reference.Filename)').StartsWith('Microsoft.Extensions.'))" />
+            <Analyzer Remove="@(Analyzer)"
+                Condition="'%(Analyzer.FrameworkReferenceName)' == 'Microsoft.NETCore.App'
+                           AND $([System.String]::Copy('%(Analyzer.Filename)').StartsWith('Microsoft.Extensions.'))" />
+        </ItemGroup>
+    </Target>
+</Project>

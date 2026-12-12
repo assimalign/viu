@@ -55,7 +55,7 @@ concrete defects. The counterproposal in §2 corrected those defects and is the 
    forces slot evaluation where today's `ComponentSlot` delegates are lazy — a semantic change to
    `withCtx`/re-render granularity, not a refactor. (All three independent critics converged on this.)
 4. **The former common utility package needed a landing zone for the netstandard2.0 link.** The
-   compiler host cannot reference net10.0 assemblies, so `Syntax.Templates` *links source files*
+   compiler host cannot reference net11.0 assemblies, so `Syntax.Templates` *links source files*
    (`PatchFlags.cs`, `SlotStability.cs`, `DomKnowledgeData.cs`) from their shipping owners at frozen paths. Contents
    must be re-homed deliberately, with the `[RND-FLAGS]` path clause updated in the same commit.
 5. **The `.viu` pipeline was unmodeled** and the early prototype missed a

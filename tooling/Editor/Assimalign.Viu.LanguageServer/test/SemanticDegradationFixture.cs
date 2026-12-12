@@ -81,7 +81,7 @@ internal static class SemanticDegradationFixture
                     ["type"] = "package",
                     ["compile"] = new Dictionary<string, object?>
                     {
-                        ["lib/net10.0/Fixture.Package.dll"] = new Dictionary<string, object?>(),
+                        ["lib/net11.0/Fixture.Package.dll"] = new Dictionary<string, object?>(),
                     },
                 },
             },
@@ -119,7 +119,7 @@ internal static class SemanticDegradationFixture
             ["version"] = 4,
             ["targets"] = new Dictionary<string, object?>
             {
-                ["net10.0"] = targets,
+                ["net11.0"] = targets,
             },
             ["libraries"] = libraries,
             ["packageFolders"] = packageFolderEntries,
@@ -128,7 +128,7 @@ internal static class SemanticDegradationFixture
                 ["version"] = "1.0.0",
                 ["frameworks"] = new Dictionary<string, object?>
                 {
-                    ["net10.0"] = new Dictionary<string, object?>(),
+                    ["net11.0"] = new Dictionary<string, object?>(),
                 },
             },
         };
