@@ -192,7 +192,7 @@ surfaces.
 ### Prerequisites
 
 - The [.NET SDK](https://dotnet.microsoft.com/download) pinned in [`global.json`](global.json)
-  (currently `10.0.301`).
+  (currently `11.0.100`).
 - The WebAssembly tools workload, needed to build and run the browser sample:
   ```sh
   dotnet workload install wasm-tools

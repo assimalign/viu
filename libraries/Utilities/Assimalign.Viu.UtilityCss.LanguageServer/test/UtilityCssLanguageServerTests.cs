@@ -381,7 +381,7 @@ public sealed class UtilityCssLanguageServerTests
                 projectDirectory,
                 "obj",
                 "Debug",
-                "net10.0",
+                "net11.0",
                 "utilitycss");
             var bundlePath = Path.Combine(bundleDirectory, "Application.utilities.css");
             var manifestPath = Path.Combine(
@@ -554,7 +554,7 @@ public sealed class UtilityCssLanguageServerTests
                 projectDirectory,
                 "obj",
                 "Debug",
-                "net10.0",
+                "net11.0",
                 "utilitycss");
             var manifestPath = Path.Combine(
                 sidecarDirectory,

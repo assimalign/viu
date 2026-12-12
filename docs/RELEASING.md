@@ -130,8 +130,8 @@ containers deliberately do not:
 The Browser runtime symbol package stores each PDB at
 `runtimes/browser-wasm/lib/<tfm>/<assembly>.pdb`, exactly beside the corresponding DLL path in the
 main package. The DevTools symbol package likewise stores
-`lib/net10.0/Assimalign.Viu.DevTools.pdb`, matching
-`lib/net10.0/Assimalign.Viu.DevTools.dll` in its main package. Main packages never duplicate PDB
+`lib/net11.0/Assimalign.Viu.DevTools.pdb`, matching
+`lib/net11.0/Assimalign.Viu.DevTools.dll` in its main package. Main packages never duplicate PDB
 files. The release validator enforces the deliberate symbol-package inventory and rejects every
 `.snupkg` PDB that lacks a DLL, EXE, or WinMD at the same relative path in its `.nupkg`; the package
 regression deliberately moves the DevTools PDB to prove that exact-path mismatch is rejected. This

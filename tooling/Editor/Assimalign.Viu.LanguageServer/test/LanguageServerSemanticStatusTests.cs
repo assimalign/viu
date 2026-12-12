@@ -274,10 +274,10 @@ public class LanguageServerSemanticStatusTests
             """
             {
               "version": 4,
-              "targets": { "net10.0": {} },
+              "targets": { "net11.0": {} },
               "libraries": {},
               "packageFolders": {},
-              "project": { "version": "1.0.0", "frameworks": { "net10.0": {} } }
+              "project": { "version": "1.0.0", "frameworks": { "net11.0": {} } }
             }
             """);
     }

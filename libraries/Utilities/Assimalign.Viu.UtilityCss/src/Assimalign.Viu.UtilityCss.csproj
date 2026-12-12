@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Candidate parsing is shared build-time tooling ([V01.01.12.13]) loaded by both Roslyn analyzer hosts and
          the CSS-generating MSBuild task. It therefore targets the central analyzer TFM alias,
-         never a hardcoded framework, exactly like Assimalign.Viu.Compiler.Css. The net10.0 test
+         never a hardcoded framework, exactly like Assimalign.Viu.Compiler.Css. The net11.0 test
          project references it normally. -->
     <TargetFramework>$(TargetFrameworkForAnalyzers)</TargetFramework>
     <!-- Deviates from the repo central package README rule per [V01.01.12.30]:

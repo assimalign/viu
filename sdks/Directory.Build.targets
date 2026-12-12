@@ -220,7 +220,7 @@
          set - runs both targets against ONE BuildRequestConfiguration, so the project is
          evaluated once, BEFORE restore writes obj\*.nuget.g.props. $(ProjectAssetsFile)
          stays empty for the whole invocation and ResolvePackageAssets silently contributes
-         nothing (the NETSDK1004 guard only fires when the property is set). net10.0
+         nothing (the NETSDK1004 guard only fires when the property is set). net11.0
          projects survive on the SDK's targeting pack; netstandard2.0 gets its reference
          assemblies solely from the NETStandard.Library package via the assets file, so it
          compiles against zero references - CS0518/CS0246 on System.Object ([V01.01.12.19.03]).
