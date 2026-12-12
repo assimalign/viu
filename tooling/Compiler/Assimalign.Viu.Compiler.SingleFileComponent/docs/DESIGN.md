@@ -130,7 +130,7 @@ of it.
 
 - **netstandard2.0** (`$(TargetFrameworkForAnalyzers)`), `EnablePreviewFeatures=false`, linked
   `Shims/` — it loads in the Roslyn analyzer sandbox alongside the syntax cluster (documented
-  deviation from the net10.0 library default, recorded in the csproj).
+  deviation from the net11.0 library default, recorded in the csproj).
 - **No I/O.** `EnforceExtendedAnalyzerRules=true` keeps the RS1035 guard the code lived under inside
   the generator; inputs arrive as already-read text in `SingleFileComponentProjectionInput`.
 - **No reflection, no dynamic codegen.** Recoverable by design: malformed input still produces a

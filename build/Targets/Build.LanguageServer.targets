@@ -180,7 +180,7 @@
 
     <!-- A devenv-hosted build exports MSBUILD_EXE_PATH and MSBuildSDKsPath pointing at Visual
          Studio's own MSBuild. Left inherited, the nested dotnet CLI resolves the wrong SDK and the
-         net10.0 server fails to build. Only those two are unset: clearing the MSBuildExtensionsPath
+         net11.0 server fails to build. Only those two are unset: clearing the MSBuildExtensionsPath
          family as well breaks Microsoft.NET.Sdk resolution outright. -->
     <!-- ViuLanguageServerNestedPublish=true makes build\Targets\Build.Global.props redirect this
          nested build's ENTIRE project graph into sibling bin\language-server\ and

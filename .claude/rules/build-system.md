@@ -83,7 +83,7 @@ test, or example csproj. Use the by-name item groups the build system resolves:
 ## Target framework and language
 
 - Opt a project into its TFM via the central alias, never a hardcoded string:
-  `<TargetFramework>$(TargetFrameworkForLibraries)</TargetFramework>` (net10.0). Analyzers and
+  `<TargetFramework>$(TargetFrameworkForLibraries)</TargetFramework>` (net11.0). Analyzers and
   compiler/build-time tooling that must load inside Roslyn or MSBuild hosts use
   `$(TargetFrameworkForAnalyzers)` (netstandard2.0); their test projects still use the library alias.
 - `Nullable`, `LangVersion=preview`, `EnablePreviewFeatures=false`, and `EnforceCodeStyleInBuild` flow
@@ -94,6 +94,27 @@ test, or example csproj. Use the by-name item groups the build system resolves:
   ([V01.01.14.07]). A project needing a runtime preview API (`static abstract` interface members,
   `INumber<T>`, `IParsable<T>`) has to justify making that requirement viral for consumers; it is not
   a per-csproj convenience.
+
+## The shared framework's `Microsoft.Extensions.*` assemblies are hidden
+
+Since .NET 11, `Microsoft.NETCore.App` carries `Microsoft.Extensions.*.Abstractions`, `Options`,
+`Primitives`, and the Logging and Options source generators. Viu takes no `Microsoft.Extensions`
+dependency, so the base SDK removes those assemblies from the compile references and those
+generators from the analyzers after the targeting pack resolves. The target is
+`sdks/Assimalign.Viu.Sdk/Targets/Assimalign.Viu.Sdk.FrameworkExtensions.targets`, imported by the base
+`Sdk.targets`, so the Browser SDK gets it too. In-repo projects build on `Microsoft.NET.Sdk` and import
+the same file through `build/Targets/Build.References.Framework.targets`.
+
+- Code that names one of their types fails with CS0234. The assemblies stay in the shared framework
+  at run time: a framework cannot be subset.
+- Only `Reference` and `Analyzer` items whose `FrameworkReferenceName` is `Microsoft.NETCore.App`
+  are removed. A NuGet package that brings `Microsoft.Extensions.*` is a package reference and is
+  untouched.
+- A project with a `Microsoft.AspNetCore.App` framework reference keeps them automatically, because
+  ASP.NET Core's public API is typed against them and that framework no longer carries them itself
+  (the run host, the end-to-end harness, and the template's server project).
+- `ViuHideFrameworkExtensions=false` turns the hide off for one project. Pinned by
+  `sdks/Assimalign.Viu.Sdk.Browser/Tasks/test/FrameworkExtensionsTargetsTests.cs`.
 
 ## csproj shapes
 

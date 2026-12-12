@@ -163,7 +163,7 @@ public sealed class GeneratedAssetWorkerConfigurationWriterTests
             directory,
             "dotnet",
             "Debug",
-            "net10.0",
+            "net11.0",
             string.Empty,
             Path.Combine(directory, "obj", "worker.state"),
             Path.Combine(directory, "obj", "worker.events"),

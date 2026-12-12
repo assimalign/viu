@@ -15,7 +15,7 @@ then restores the caller's environment.
 
 The summary records docfx, SDK, and .NET 10 runtime versions. Metadata uses one canonical copy of
 each public assembly and restored dependency. It supplies managed runtime dependencies while
-leaving docfx's core/facade choices intact for the mixed `net10.0`/`netstandard2.0` inputs.
+leaving docfx's core/facade choices intact for the mixed `net11.0`/`netstandard2.0` inputs.
 
 The packaging module discovers shipping libraries and rejects inventory drift. All five public
 Syntax parsers are added explicitly despite their non-packable project setting. UtilityCss and

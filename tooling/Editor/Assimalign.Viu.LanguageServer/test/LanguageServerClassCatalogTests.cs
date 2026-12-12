@@ -156,7 +156,7 @@ public class LanguageServerClassCatalogTests
                 directory,
                 "obj",
                 "Debug",
-                "net10.0",
+                "net11.0",
                 "provider.classcatalog.v1.json");
             Directory.CreateDirectory(Path.GetDirectoryName(catalogPath)!);
             File.WriteAllText(

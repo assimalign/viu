@@ -20,7 +20,7 @@ internal static class ViuProjectPreprocessorSymbols
     ];
 
     /// <summary>Derives the symbol set for <paramref name="targetFramework"/>.</summary>
-    /// <param name="targetFramework">The short target framework name (for example <c>net10.0</c>).</param>
+    /// <param name="targetFramework">The short target framework name (for example <c>net11.0</c>).</param>
     /// <param name="configuration">
     /// The build configuration, or <see langword="null"/> when unknown — the design-time default is
     /// <c>Debug</c>, matching what Visual Studio's design-time build defines.

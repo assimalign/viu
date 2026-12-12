@@ -3,14 +3,14 @@
     <!-- The template compiler front end runs INSIDE the Roslyn
          codegen generator ([V01.01.05.05]), which is a netstandard2.0 analyzer host. It therefore targets
          the analyzer TFM alias — the same central property the generators project uses — never a hardcoded
-         string. Its net10.0 test project references it normally. -->
+         string. Its net11.0 test project references it normally. -->
     <TargetFramework>$(TargetFrameworkForAnalyzers)</TargetFramework>
     <IsPackable>false</IsPackable>
     <!-- IsAotCompatible is intentionally not set: tooling projects do not inherit the runtime-library
          default, and the AOT analyzers require net7.0+. This library is consumed at build time by the
          generator, not shipped
          into the WASM app, so AOT-compat analysis does not apply; the runtime AOT boundary is enforced on
-         the generator's OUTPUT, which is ordinary net10.0 code. -->
+         the generator's OUTPUT, which is ordinary net11.0 code. -->
   </PropertyGroup>
   <ItemGroup>
     <!-- The shared base ([V01.01.05.09]): Position, SourceLocation, SyntaxList, SyntaxNode, and the
@@ -28,7 +28,7 @@
          generator [V01.01.05.05], whose Roslyn is provided by the compiler host), so Microsoft.CodeAnalysis
          never reaches the WASM runtime — nothing mechanical enforces that, and the analyzer packaging chain
          ([V01.01.05.05]) is where the guarantee gets pinned. The reference flows normally so this library's
-         net10.0 test project resolves Roslyn at run time. -->
+         net11.0 test project resolves Roslyn at run time. -->
     <ViuPackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
@@ -45,7 +45,7 @@
          runtime project reference. See the file header and the ServerRenderer fixture project. -->
     <Compile Include="$(ViuRepositoryDirectory)libraries\ServerRenderer\Assimalign.Viu.ServerRenderer\src\Internal\DomKnowledgeData.cs" Link="Internal\DomKnowledgeData.cs" />
     <!-- Linked staged-source seam ([SFC-CG-7]): PatchFlags and SlotStability are the compiler <-> runtime
-         contracts owned by Assimalign.Viu.Components. Components targets net10.0 and cannot be referenced
+         contracts owned by Assimalign.Viu.Components. Components targets net11.0 and cannot be referenced
          from this netstandard2.0 analyzer-host project, so the two enum source files are <Compile Include>'d
          here. Both remain netstandard2.0-clean and keep one authoritative definition instead of a drifting
          compiler mirror. The compiler assembly is build-time-only and is never loaded beside Components at

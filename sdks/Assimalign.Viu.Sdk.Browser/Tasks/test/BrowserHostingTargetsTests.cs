@@ -20,7 +20,7 @@ public sealed class BrowserHostingTargetsTests
             <Project>
               <PropertyGroup>
                 <AssemblyName>BrowserClient</AssemblyName>
-                <TargetFramework>net10.0</TargetFramework>
+                <TargetFramework>net11.0</TargetFramework>
                 <TargetPath>{{fixture.EscapePath("bin/BrowserClient.dll")}}</TargetPath>
                 <TargetDir>{{fixture.EscapePath("bin/")}}</TargetDir>
               </PropertyGroup>

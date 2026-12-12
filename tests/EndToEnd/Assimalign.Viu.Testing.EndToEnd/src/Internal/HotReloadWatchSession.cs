@@ -44,14 +44,14 @@ internal sealed class HotReloadWatchSession : IAsyncDisposable
             ProjectDirectory,
             "obj",
             "Debug",
-            "net10.0",
+            "net11.0",
             "viu",
             "EndToEndHotReloadApp.viu.css");
         UtilityBundlePath = Path.Combine(
             ProjectDirectory,
             "obj",
             "Debug",
-            "net10.0",
+            "net11.0",
             "utilitycss",
             "EndToEndHotReloadApp.utilities.css");
         CssEventLogPath = Path.Combine(

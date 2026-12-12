@@ -1,0 +1,9 @@
+<Project>
+	<!--
+		The repository's own projects build on Microsoft.NET.Sdk, not the Viu SDK, so they import the base
+		SDK's hide of the shared framework's Microsoft.Extensions.* assemblies from here. One file holds the
+		target, so the packaged and dogfooded paths cannot drift; see it for what it does and does not hide.
+	-->
+	<Import Project="$(ViuRepositoryDirectory)sdks\Assimalign.Viu.Sdk\Targets\Assimalign.Viu.Sdk.FrameworkExtensions.targets"
+	        Condition="Exists('$(ViuRepositoryDirectory)sdks\Assimalign.Viu.Sdk\Targets\Assimalign.Viu.Sdk.FrameworkExtensions.targets')" />
+</Project>
