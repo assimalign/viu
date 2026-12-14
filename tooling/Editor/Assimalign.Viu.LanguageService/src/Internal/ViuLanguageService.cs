@@ -444,6 +444,179 @@ internal sealed class ViuLanguageService :
             cancellationToken);
     }
 
+    public LanguageSignatureHelp? GetSignatureHelp(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!TryCaptureNavigationInputs(documentUri, position, out var document, out var context, out var offset))
+        {
+            return null;
+        }
+
+        return scriptSemantics.GetSignatureHelp(
+            context,
+            GetDocumentFilePath(documentUri),
+            document.Text,
+            offset,
+            cancellationToken);
+    }
+
+    public IReadOnlyList<LanguageLocation> GetReferences(
+        string documentUri,
+        LanguagePosition position,
+        bool includeDeclaration,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!TryCaptureNavigationInputs(documentUri, position, out var document, out var context, out var offset))
+        {
+            return Array.Empty<LanguageLocation>();
+        }
+
+        return scriptSemantics.GetReferences(
+            context,
+            GetDocumentFilePath(documentUri),
+            document.Text,
+            offset,
+            includeDeclaration,
+            cancellationToken);
+    }
+
+    public IReadOnlyList<LanguageDocumentHighlight> GetDocumentHighlights(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // A tag name highlights its partner tag without any project semantics.
+        var tags = GetLinkedEditingRanges(documentUri, position, cancellationToken);
+        if (tags is not null)
+        {
+            return tags.Ranges
+                .Select(range => new LanguageDocumentHighlight(range, LanguageDocumentHighlightKind.Text))
+                .ToArray();
+        }
+
+        if (!TryCaptureNavigationInputs(documentUri, position, out var document, out var context, out var offset))
+        {
+            return Array.Empty<LanguageDocumentHighlight>();
+        }
+
+        return scriptSemantics.GetDocumentHighlights(
+            context,
+            GetDocumentFilePath(documentUri),
+            document.Text,
+            offset,
+            cancellationToken);
+    }
+
+    public LanguageRenameTarget? PrepareRename(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!TryCaptureNavigationInputs(documentUri, position, out var document, out var context, out var offset))
+        {
+            return null;
+        }
+
+        return scriptSemantics.PrepareRename(
+            context,
+            GetDocumentFilePath(documentUri),
+            document.Text,
+            offset,
+            cancellationToken);
+    }
+
+    public LanguageRenameResult GetRenameEdits(
+        string documentUri,
+        LanguagePosition position,
+        string newName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        ArgumentNullException.ThrowIfNull(newName);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!TryCaptureNavigationInputs(documentUri, position, out var document, out var context, out var offset))
+        {
+            return new LanguageRenameResult(
+                Array.Empty<LanguageFileEdit>(),
+                "Rename needs the project to be restored so its symbols can be resolved.");
+        }
+
+        return scriptSemantics.GetRenameEdits(
+            context,
+            GetDocumentFilePath(documentUri),
+            document.Text,
+            offset,
+            newName,
+            cancellationToken);
+    }
+
+    public LanguageLinkedEditingRanges? GetLinkedEditingRanges(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var document = CaptureDocumentSnapshot(documentUri);
+        if (document is null ||
+            !TextCoordinateConverter.TryGetOffset(document.Text, position, out var offset) ||
+            FindBlock(document.Syntax, offset) is not SingleFileComponentTemplateBlock template)
+        {
+            return null;
+        }
+
+        var contentStart = template.ContentLocation.Start.Offset;
+        if (!TemplateTagPairScanner.TryFindPair(
+                template.Content,
+                offset - contentStart,
+                out var openingStart,
+                out var closingStart,
+                out var nameLength))
+        {
+            return null;
+        }
+
+        LanguageRange ToRange(int relativeStart)
+            => new(
+                TextCoordinateConverter.GetPosition(document.Text, contentStart + relativeStart),
+                TextCoordinateConverter.GetPosition(document.Text, contentStart + relativeStart + nameLength));
+
+        return new LanguageLinkedEditingRanges(
+            [ToRange(openingStart), ToRange(closingStart)],
+            TagNameWordPattern);
+    }
+
+    // A tag or component name as the template scanner reads one; typing a space or '>' ends the
+    // linkage so the author can go on to write attributes.
+    private const string TagNameWordPattern = @"[A-Za-z][A-Za-z0-9\-_:.]*";
+
+    private bool TryCaptureNavigationInputs(
+        string documentUri,
+        LanguagePosition position,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out LanguageDocument? document,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out LanguageProjectContext? context,
+        out int offset)
+    {
+        document = CaptureDocumentSnapshot(documentUri);
+        context = CaptureProjectContext(documentUri);
+        offset = 0;
+        return document is not null &&
+            context is not null &&
+            TextCoordinateConverter.TryGetOffset(document.Text, position, out offset);
+    }
+
     public string? ResolveCompletionDocumentation(
         string documentUri,
         string completionLabel,

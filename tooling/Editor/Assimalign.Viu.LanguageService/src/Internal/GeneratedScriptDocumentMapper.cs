@@ -48,6 +48,9 @@ internal sealed class GeneratedScriptDocumentMapper
         this.renderExpressionAnchors = renderExpressionAnchors;
     }
 
+    /// <summary>Gets the single-file component source text this map was built over.</summary>
+    internal string FileText => fileText;
+
     /// <summary>One simple-form <c>#line</c> region, as zero-based line indexes.</summary>
     /// <param name="FileStartLine">The zero-based file line the region's first content line maps to.</param>
     /// <param name="GeneratedStartLine">The zero-based generated line of the region's first content line.</param>
@@ -347,6 +350,77 @@ internal sealed class GeneratedScriptDocumentMapper
         }
 
         return matchedStart >= 0;
+    }
+
+    /// <summary>
+    /// Maps a generated span inside a template expression's image in the render body back onto the
+    /// authored expression — the inverse of <see cref="TryMapTemplateExpressionOffsetToGenerated"/>.
+    /// </summary>
+    /// <param name="generatedStart">The zero-based start offset within the generated document.</param>
+    /// <param name="generatedLength">The span length.</param>
+    /// <param name="fileStart">The zero-based start offset within the component source.</param>
+    /// <param name="fileLength">The mapped span length (equal to <paramref name="generatedLength"/>).</param>
+    /// <returns>Whether the span mapped.</returns>
+    /// <remarks>
+    /// The same alignment the forward map relies on runs backwards: a span that begins at or after
+    /// its line's anchor column lies that far past the authored expression's first character. The
+    /// span must stay on one generated line, must not begin in the scaffolding to the anchor's left,
+    /// and its text must equal the authored text character for character, so a rewrite the map did
+    /// not anticipate is suppressed rather than reported on another token. [V01.01.12.07]
+    /// </remarks>
+    internal bool TryMapRenderExpressionSpanToFile(
+        int generatedStart,
+        int generatedLength,
+        out int fileStart,
+        out int fileLength)
+    {
+        fileStart = 0;
+        fileLength = 0;
+        if (generatedStart < 0 ||
+            generatedLength <= 0 ||
+            generatedStart + generatedLength > generatedText.Length)
+        {
+            return false;
+        }
+
+        var generatedLine = GetLineIndex(generatedLineStarts, generatedStart);
+        if (!renderExpressionAnchors.TryGetValue(generatedLine, out var anchor) ||
+            anchor.StartLine >= fileLineStarts.Length ||
+            generatedStart + generatedLength > GetLineEnd(generatedText, generatedLineStarts, generatedLine))
+        {
+            return false;
+        }
+
+        var offsetInExpression =
+            generatedStart - generatedLineStarts[generatedLine] - anchor.CharacterOffset;
+        if (offsetInExpression < 0)
+        {
+            return false;
+        }
+
+        var expressionStart = fileLineStarts[anchor.StartLine] + anchor.StartCharacter;
+        var mappedStart = expressionStart + offsetInExpression;
+        if (mappedStart + generatedLength > fileText.Length ||
+            string.CompareOrdinal(
+                generatedText,
+                generatedStart,
+                fileText,
+                mappedStart,
+                generatedLength) != 0)
+        {
+            return false;
+        }
+
+        // An authored expression never crosses a line inside the text this alignment covers; a
+        // span that would is a coincidental match further along the generated line.
+        if (fileText.IndexOf('\n', mappedStart, generatedLength) >= 0)
+        {
+            return false;
+        }
+
+        fileStart = mappedStart;
+        fileLength = generatedLength;
+        return true;
     }
 
     private static IReadOnlyList<MappedRegion> ScanRegions(

@@ -60,6 +60,11 @@
         }
       }
     ],
+    "configurationDefaults": {
+      "[viu]": {
+        "editor.linkedEditing": true
+      }
+    },
     "configuration": {
       "title": "Viu",
       "properties": {

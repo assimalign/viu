@@ -28,7 +28,10 @@ internal sealed record LanguageServerClientCapabilities(
     bool CompletionSupportsSnippets,
     bool SupportsHierarchicalDocumentSymbols,
     bool SupportsCodeActionLiterals,
-    bool SupportsViuSemanticClassificationNotifications)
+    bool SupportsViuSemanticClassificationNotifications,
+    bool RenameSupportsPrepare = false,
+    bool SignatureHelpSupportsMarkdown = false,
+    bool SignatureHelpSupportsLabelOffsets = false)
 {
     /// <summary>Gets the plaintext-only default used before (or without) an <c>initialize</c> request.</summary>
     internal static LanguageServerClientCapabilities Default { get; } =
@@ -86,13 +89,35 @@ internal sealed record LanguageServerClientCapabilities(
             TryGetObject(textDocument, "codeAction", out var codeAction) &&
             TryGetObject(codeAction, "codeActionLiteralSupport", out _);
 
+        // [V01.01.12.07] Rename advertises its prepare step only to a client that asks for it, and
+        // signature help sends offset labels and Markdown only where the client declares them.
+        var renameSupportsPrepare =
+            TryGetObject(textDocument, "rename", out var rename) &&
+            rename.TryGetProperty("prepareSupport", out var prepareSupport) &&
+            prepareSupport.ValueKind == JsonValueKind.True;
+        var signatureHelpSupportsMarkdown = false;
+        var signatureHelpSupportsLabelOffsets = false;
+        if (TryGetObject(textDocument, "signatureHelp", out var signatureHelp) &&
+            TryGetObject(signatureHelp, "signatureInformation", out var signatureInformation))
+        {
+            signatureHelpSupportsMarkdown =
+                ContainsMarkdown(signatureInformation, "documentationFormat");
+            signatureHelpSupportsLabelOffsets =
+                TryGetObject(signatureInformation, "parameterInformation", out var parameterInformation) &&
+                parameterInformation.TryGetProperty("labelOffsetSupport", out var labelOffsetSupport) &&
+                labelOffsetSupport.ValueKind == JsonValueKind.True;
+        }
+
         return new LanguageServerClientCapabilities(
             hoverSupportsMarkdown,
             completionDocumentationSupportsMarkdown,
             completionSupportsSnippets,
             supportsHierarchicalDocumentSymbols,
             supportsCodeActionLiterals,
-            supportsViuSemanticClassificationNotifications);
+            supportsViuSemanticClassificationNotifications,
+            renameSupportsPrepare,
+            signatureHelpSupportsMarkdown,
+            signatureHelpSupportsLabelOffsets);
     }
 
     private static bool TryGetObject(
