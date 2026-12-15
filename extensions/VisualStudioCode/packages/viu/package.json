@@ -95,6 +95,8 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "check": "tsc --noEmit -p ./",
+    "test:grammar": "node --test test/grammar/viu.grammar.test.mjs",
+    "test:extension": "node test/extension/runExtensionTests.js",
     "vscode:prepublish": "npm run compile"
   },
   "dependencies": {
@@ -103,7 +105,10 @@
   "devDependencies": {
     "@types/node": "^20.11.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "2.5.2",
     "@vscode/vsce": "3.9.2",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.1"
   }
 }

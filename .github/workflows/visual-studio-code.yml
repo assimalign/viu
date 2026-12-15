@@ -1,14 +1,15 @@
-# Type-check lane for the Visual Studio Code extension client ([V01.01.12.02.02]).
+# Type-check lane for the Visual Studio Code extension client ([V01.01.12.02.02]), plus the viu
+# package's grammar tests, extension-host smoke tests, and linux-x64 VSIX artifact ([V01.01.12.07.17]).
 #
 # NEW COVERAGE: none of the fifteen retired per-area workflows watched
 # extensions/VisualStudioCode at all, so a package's TypeScript client could break without CI
-# noticing. This is deliberately the cheap half of each package Build.ps1 — `npm ci` plus the
-# package's own `check` script (tsc --noEmit). Publishing self-contained language-server payloads
-# for five runtime identifiers remains in the extension build/release gates; duplicating it in this
-# client lane would add minutes of runtime without improving TypeScript coverage.
+# noticing. The `build` job is deliberately the cheap half of each package Build.ps1 — `npm ci` plus
+# the package's own `check` script (tsc --noEmit). The `extension-host` job publishes exactly one
+# language-server payload (linux-x64), because an editor host needs a running server to assert a
+# completion; the other four runtime identifiers remain in the extension build/release gates.
 #
-# Node comes preinstalled on the GitHub-hosted runner image, so this lane pins no third-party action
-# beyond the checkout.
+# Node comes preinstalled on the GitHub-hosted runner image. Beyond the checkout, only the
+# extension-host job uses actions: the repository's own .NET setup and the artifact upload.
 name: Visual Studio Code
 
 on:
@@ -16,11 +17,17 @@ on:
         branches: [main]
         paths:
             - "extensions/VisualStudioCode/**"
+            - "extensions/dotnet/Assimalign.Viu.Templates/content/**"
+            - "tooling/Editor/**"
+            - "build/Targets/Build.LanguageServer.targets"
             - ".github/workflows/visual-studio-code.yml"
     pull_request:
         branches: [main]
         paths:
             - "extensions/VisualStudioCode/**"
+            - "extensions/dotnet/Assimalign.Viu.Templates/content/**"
+            - "tooling/Editor/**"
+            - "build/Targets/Build.LanguageServer.targets"
             - ".github/workflows/visual-studio-code.yml"
 
 permissions:
@@ -56,3 +63,54 @@ jobs:
             - name: Type-check client
               run: npm run check
               working-directory: ${{ matrix.path }}
+
+            - name: Test grammar
+              # TextMate grammar tests run in vscode-textmate, the engine Visual Studio Code uses,
+              # so they need no editor download.
+              if: matrix.package == 'viu'
+              run: npm run test:grammar
+              working-directory: ${{ matrix.path }}
+
+    # Extension-host smoke tests ([V01.01.12.07.17], #369). This job publishes the linux-x64
+    # language server, packages the VSIX through the root Build.ps1, then launches a real Visual
+    # Studio Code against a project generated from the viu-app template and asserts TextMate scopes,
+    # per-block comment toggling, and a completion answered by the server. The uploaded VSIX is the
+    # one the tests ran against. Windows and macOS payloads stay in the release gates.
+    extension-host:
+        name: viu (extension host and VSIX)
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Checkout
+              # actions/checkout v4
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+
+            - name: Set up .NET
+              uses: ./.github/actions/setup-dotnet-wasm
+
+            - name: Build and package the extension
+              shell: pwsh
+              run: ./extensions/VisualStudioCode/Build.ps1 -Configuration Release -PackageName viu -RuntimeIdentifier linux-x64
+
+            - name: Generate the template fixture
+              # The fixture is the template output, never a hand-maintained copy, so the editor
+              # cannot drift from what `dotnet new viu-app` produces.
+              run: |
+                  dotnet new install ./extensions/dotnet/Assimalign.Viu.Templates/content/viu-app
+                  dotnet new viu-app --name SmokeApplication --output "$RUNNER_TEMP/viu-smoke"
+
+            - name: Run extension-host smoke tests
+              run: xvfb-run -a npm run test:extension
+              working-directory: extensions/VisualStudioCode/packages/viu
+              env:
+                  VIU_SMOKE_WORKSPACE: ${{ runner.temp }}/viu-smoke
+
+            - name: Upload VSIX build artifact
+              # actions/upload-artifact v4
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              with:
+                  name: viu-linux-x64-vsix
+                  path: _out/extensions/VisualStudioCode/Release/Vsix/viu-*-linux-x64.vsix
+                  if-no-files-found: error
+                  retention-days: 7
