@@ -24,6 +24,9 @@ public enum LanguageCompletionItemKind
     /// <summary>A field.</summary>
     Field = 5,
 
+    /// <summary>A variable, such as a CSS custom property. [V01.01.12.07]</summary>
+    Variable = 6,
+
     /// <summary>A class or component type.</summary>
     Class = 7,
 
@@ -36,6 +39,9 @@ public enum LanguageCompletionItemKind
 
     /// <summary>A property.</summary>
     Property = 10,
+
+    /// <summary>A value, such as a CSS keyword value for the property being written. [V01.01.12.07]</summary>
+    Value = 12,
 
     /// <summary>A language keyword.</summary>
     Keyword = 14,

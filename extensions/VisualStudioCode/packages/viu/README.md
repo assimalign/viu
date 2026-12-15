@@ -38,8 +38,10 @@ What is deliberately deferred:
 | Server payload | `server/<runtime identifier>/Assimalign.Viu.LanguageServer[.exe]` |
 
 The server provides completion, hover, go-to-definition, find all references, rename, signature
-help, symbol highlights, linked opening/closing tag editing, diagnostics, document outline, folding,
-and semantic tokens. The extension turns on `editor.linkedEditing` for `[viu]` by default so that
+help, symbol highlights, linked opening/closing tag editing, context-aware CSS completion in style
+blocks (properties, values, `var(--…)` custom properties, pseudo-classes, at-rules), quick fixes
+(add a missing `using`, create an undeclared event handler), diagnostics, document outline,
+folding, and semantic tokens. The extension turns on `editor.linkedEditing` for `[viu]` by default so that
 renaming an opening tag renames its closing tag; set it to `false` in your settings to opt out.
 Rename refuses a component parameter or event, because parent templates pass those by name as
 attribute strings rather than as C# references ([V01.01.12.07](https://github.com/assimalign/viu/issues/96)).

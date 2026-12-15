@@ -414,7 +414,11 @@ internal sealed class ViuLanguageService :
                     offset,
                     linePrefix,
                     cancellationToken),
-                SingleFileComponentStyleBlock => ViuCompletionCatalog.StyleProperties,
+                SingleFileComponentStyleBlock styleContent => StyleDeclarationCompletionProvider.GetCompletions(
+                    document.Text,
+                    document.Syntax,
+                    styleContent,
+                    offset),
                 _ => GetRootCompletions(document.Syntax),
             });
     }
@@ -727,8 +731,7 @@ internal sealed class ViuLanguageService :
         cancellationToken.ThrowIfCancellationRequested();
 
         var document = CaptureDocumentSnapshot(documentUri);
-        if (document is null ||
-            document.Syntax.Format != LanguageDocumentFormat.Vue)
+        if (document is null)
         {
             return Array.Empty<LanguageCodeAction>();
         }
@@ -736,10 +739,159 @@ internal sealed class ViuLanguageService :
         // The parse is authoritative: the Vue-compatibility diagnostics are recomputed here
         // rather than trusting whatever diagnostics the client echoed into the request.
         var actions = new List<LanguageCodeAction>();
-        AddScriptLanguageCodeAction(document.Text, document.Syntax.Script, range, actions);
-        AddScriptLanguageCodeAction(document.Text, document.Syntax.ScriptSetup, range, actions);
+        if (document.Syntax.Format == LanguageDocumentFormat.Vue)
+        {
+            AddScriptLanguageCodeAction(document.Text, document.Syntax.Script, range, actions);
+            AddScriptLanguageCodeAction(document.Text, document.Syntax.ScriptSetup, range, actions);
+        }
+
+        // Semantic quick fixes ([V01.01.12.07]) are recomputed from the live compilation for the
+        // same reason, and need the project context the diagnostics they fix came from.
+        var projectContext = CaptureProjectContext(documentUri);
+        var script = document.Syntax.Script ?? document.Syntax.ScriptSetup;
+        if (projectContext is not null &&
+            script is not null &&
+            IsCSharpScript(script))
+        {
+            var fixes = scriptSemantics.GetCodeFixes(
+                projectContext,
+                GetDocumentFilePath(documentUri),
+                document.Text,
+                range,
+                cancellationToken);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var fix in fixes)
+            {
+                var action = fix.Kind == ScriptCodeFixKind.AddUsing
+                    ? CreateAddUsingAction(document.Text, script, fix, fixes)
+                    : CreateHandlerAction(document.Text, script, fix);
+                if (action is not null && seen.Add(action.Title))
+                {
+                    actions.Add(action);
+                }
+            }
+        }
+
         return actions;
     }
+
+    // `using X;` after the script block's last using directive, at its indentation; before the first
+    // line of content when there is none. Preferred only when exactly one namespace declares the name.
+    private static LanguageCodeAction? CreateAddUsingAction(
+        string documentText,
+        SingleFileComponentScriptBlock script,
+        ScriptCodeFix fix,
+        IReadOnlyList<ScriptCodeFix> fixes)
+    {
+        var contentStart = script.ContentLocation.Start.Offset;
+        var content = script.Content;
+        int? insertAfterLineEnd = null;
+        int? firstContentLineStart = null;
+        var indentation = "    ";
+        var lineStart = 0;
+        while (lineStart < content.Length)
+        {
+            var lineEnd = content.IndexOf('\n', lineStart);
+            if (lineEnd < 0)
+            {
+                lineEnd = content.Length;
+            }
+
+            var line = content.Substring(lineStart, lineEnd - lineStart).TrimEnd('\r');
+            var trimmed = line.TrimStart();
+            if (trimmed.Length > 0)
+            {
+                if (firstContentLineStart is null)
+                {
+                    firstContentLineStart = lineStart;
+                    indentation = line.Substring(0, line.Length - trimmed.Length);
+                }
+
+                if (UsingDirectiveLine.IsMatch(trimmed))
+                {
+                    insertAfterLineEnd = lineEnd;
+                    indentation = line.Substring(0, line.Length - trimmed.Length);
+                }
+                else if (!trimmed.StartsWith("//", StringComparison.Ordinal))
+                {
+                    break;
+                }
+            }
+
+            lineStart = lineEnd + 1;
+        }
+
+        LanguageTextEdit edit;
+        if (insertAfterLineEnd is { } afterOffset)
+        {
+            var position = TextCoordinateConverter.GetPosition(documentText, contentStart + afterOffset);
+            edit = new LanguageTextEdit(
+                new LanguageRange(position, position),
+                "\n" + indentation + "using " + fix.Name + ";");
+        }
+        else if (firstContentLineStart is { } firstOffset)
+        {
+            var position = TextCoordinateConverter.GetPosition(documentText, contentStart + firstOffset);
+            edit = new LanguageTextEdit(
+                new LanguageRange(position, position),
+                indentation + "using " + fix.Name + ";\n\n");
+        }
+        else
+        {
+            return null;
+        }
+
+        var candidates = fixes.Count(other =>
+            other.Kind == ScriptCodeFixKind.AddUsing &&
+            other.Diagnostic.Range == fix.Diagnostic.Range);
+        return new LanguageCodeAction(
+            "using " + fix.Name + ";",
+            "quickfix",
+            [fix.Diagnostic],
+            [edit],
+            IsPreferred: candidates == 1);
+    }
+
+    // `private void Name() { }` as the script block's last member, at its members' indentation.
+    private static LanguageCodeAction? CreateHandlerAction(
+        string documentText,
+        SingleFileComponentScriptBlock script,
+        ScriptCodeFix fix)
+    {
+        var contentStart = script.ContentLocation.Start.Offset;
+        var content = script.Content;
+        var trimmedLength = content.TrimEnd().Length;
+        var indentation = "    ";
+        foreach (var rawLine in content.Split('\n'))
+        {
+            var line = rawLine.TrimEnd('\r');
+            var trimmed = line.TrimStart();
+            if (trimmed.Length > 0)
+            {
+                indentation = line.Substring(0, line.Length - trimmed.Length);
+                break;
+            }
+        }
+
+        var position = TextCoordinateConverter.GetPosition(documentText, contentStart + trimmedLength);
+        var separator = trimmedLength == 0 ? string.Empty : "\n\n";
+        var trailing = trimmedLength == content.Length ? "\n" : string.Empty;
+        var text = separator +
+            indentation + "private void " + fix.Name + "()\n" +
+            indentation + "{\n" +
+            indentation + "}" +
+            trailing;
+        return new LanguageCodeAction(
+            $"Create handler '{fix.Name}'",
+            "quickfix",
+            [fix.Diagnostic],
+            [new LanguageTextEdit(new LanguageRange(position, position), text)],
+            IsPreferred: true);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex UsingDirectiveLine = new(
+        @"^(global\s+)?using\s+(static\s+)?[\w.]+(\s*=\s*[\w.<>, ]+)?\s*;",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     public LanguageHover? GetHover(
         string documentUri,

@@ -145,6 +145,22 @@ the compilation does not reference; renaming only the C# would silently break ev
 edits a sibling component at the positions of its on-disk text. Linked editing ranges and tag-name
 highlights pair an element's opening and closing tag names lexically and need no project semantics.
 
+Style-block completion is context-aware ([V01.01.12.07]). A lexical scan of the block up to the caret
+(comments and strings skipped, brace depth and parentheses tracked so `url(a;b)` does not end a
+declaration) decides whether the author is writing a property name, a value, a pseudo-class or
+pseudo-element, or an at-rule, and offers only that vocabulary from `CssCompletionCatalog`. A value
+position offers the property's own keywords first, then the CSS-wide keywords and value functions;
+inside `var(` it offers the custom properties this component's style blocks declare. A `scoped`
+block's pseudo-class list leads with the `[STY-1]` selector functions `:deep()`, `:global()`, and
+`:slotted()`. A bare selector position offers nothing rather than a fixed list.
+
+Semantic quick fixes come from the same live compilation as the diagnostics they fix. `CS0246` and
+`CS0103` offer `using` directives for up to five namespaces that declare an accessible type of that
+name, inserted after the script block's last `using` (preferred when only one namespace qualifies).
+An event binding whose whole value is an undeclared name (`@click="OnSave"`) offers to create
+`private void OnSave()` as the script block's last member, which binds through the render glue's
+parameterless `Action` handler overload.
+
 `LanguageCompletionItem.ColorValue` and the Language Server Protocol `Color` completion kind remain
 as dormant, generic transport. If a future completion producer supplies a computed CSS value, the
 Visual Studio message middle layer can capture `data.colorValue`, and its Async Completion
