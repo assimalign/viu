@@ -38,6 +38,12 @@ internal sealed class LanguageServerPendingRequest
     /// <summary>Gets the range for code-action requests.</summary>
     internal LanguageRange Range { get; init; }
 
+    /// <summary>Gets whether a references request also reports declarations.</summary>
+    internal bool IncludeDeclaration { get; init; }
+
+    /// <summary>Gets the new identifier for a rename request.</summary>
+    internal string? NewName { get; init; }
+
     /// <summary>Gets the completion label for resolve requests.</summary>
     internal string? CompletionLabel { get; init; }
 

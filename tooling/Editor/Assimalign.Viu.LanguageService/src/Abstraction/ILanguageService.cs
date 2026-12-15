@@ -194,6 +194,129 @@ public interface ILanguageService
         CancellationToken cancellationToken = default)
         => System.Array.Empty<LanguageLocation>();
 
+    /// <summary>
+    /// Gets the callable signatures for the argument list enclosing a position in the
+    /// <c>@script</c> block or a template expression. [V01.01.12.07]
+    /// </summary>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="position">The zero-based editor position.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>
+    /// The signatures, or <see langword="null"/> when the position is not inside a bindable argument
+    /// list. Signature help needs project semantics, so it defaults to none.
+    /// </returns>
+    LanguageSignatureHelp? GetSignatureHelp(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+        => null;
+
+    /// <summary>
+    /// Gets every authored location that names the symbol at a position, across the
+    /// <c>@script</c> block, template expressions, sibling components, and plain C# files of the
+    /// project. [V01.01.12.07]
+    /// </summary>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="position">The zero-based editor position.</param>
+    /// <param name="includeDeclaration">Whether the symbol's declarations are reported too.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>
+    /// The locations ordered by file and position, or an empty list when the position names nothing
+    /// declared in source. Like <see cref="GetDefinition"/>, a reference that lives only in generated
+    /// scaffold is omitted rather than reported somewhere the author cannot edit.
+    /// </returns>
+    IReadOnlyList<LanguageLocation> GetReferences(
+        string documentUri,
+        LanguagePosition position,
+        bool includeDeclaration,
+        CancellationToken cancellationToken = default)
+        => System.Array.Empty<LanguageLocation>();
+
+    /// <summary>
+    /// Gets the occurrences, within the same document, of the symbol at a position — or, on a
+    /// template tag name, of that element's opening and closing tag names. [V01.01.12.07]
+    /// </summary>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="position">The zero-based editor position.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>The highlights in document order, or an empty list when nothing applies.</returns>
+    IReadOnlyList<LanguageDocumentHighlight> GetDocumentHighlights(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+        => System.Array.Empty<LanguageDocumentHighlight>();
+
+    /// <summary>
+    /// Reports whether the symbol at a position can be renamed, and the authored name a rename would
+    /// replace. [V01.01.12.07]
+    /// </summary>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="position">The zero-based editor position.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>
+    /// The rename target, or <see langword="null"/> when the position names nothing the project
+    /// declares in authored source.
+    /// </returns>
+    LanguageRenameTarget? PrepareRename(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+        => null;
+
+    /// <summary>
+    /// Computes the edits that rename the symbol at a position everywhere the project names it.
+    /// [V01.01.12.07]
+    /// </summary>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="position">The zero-based editor position.</param>
+    /// <param name="newName">The new identifier.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>
+    /// The edits, or a result carrying the reason the rename was refused. Computing edits never
+    /// changes an open document: the editor applies them and synchronizes back.
+    /// </returns>
+    LanguageRenameResult GetRenameEdits(
+        string documentUri,
+        LanguagePosition position,
+        string newName,
+        CancellationToken cancellationToken = default)
+        => new(System.Array.Empty<LanguageFileEdit>(), "Rename is not available for this document.");
+
+    /// <summary>
+    /// Gets the opening and closing tag-name ranges of the template element at a position, so
+    /// editing one renames the other. [V01.01.12.07]
+    /// </summary>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="position">The zero-based editor position.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>
+    /// The linked ranges, or <see langword="null"/> when the position is not on the name of an
+    /// element that has both an opening and a closing tag.
+    /// </returns>
+    LanguageLinkedEditingRanges? GetLinkedEditingRanges(
+        string documentUri,
+        LanguagePosition position,
+        CancellationToken cancellationToken = default)
+        => null;
+
     /// <summary>Computes the deferred documentation body for a previously returned completion item.</summary>
     /// <param name="documentUri">The document URI used by the editor.</param>
     /// <param name="completionLabel">The label of the completion item being resolved.</param>

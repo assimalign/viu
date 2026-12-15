@@ -24,6 +24,7 @@ internal sealed class LanguageServerHost
     // The Language Server Protocol's RequestCancelled code: the reply for a request whose
     // $/cancelRequest arrived while it was still in flight.
     private const int RequestCancelledCode = -32800;
+    private const int RequestFailedCode = -32803;
 
     private readonly ILanguageService languageService;
     private readonly HashSet<string> openSupportedDocuments =
@@ -191,7 +192,7 @@ internal sealed class LanguageServerHost
                     await WriteResultAsync(
                             writer,
                             RequireIdentifier(hasIdentifier, identifier),
-                            CreateInitializeResult(),
+                            CreateInitializeResult(clientCapabilities),
                             cancellationToken)
                         .ConfigureAwait(false);
                     return false;
@@ -244,6 +245,12 @@ internal sealed class LanguageServerHost
                 case "textDocument/foldingRange":
                 case "textDocument/semanticTokens/full":
                 case "textDocument/codeAction":
+                case "textDocument/signatureHelp":
+                case "textDocument/references":
+                case "textDocument/documentHighlight":
+                case "textDocument/prepareRename":
+                case "textDocument/rename":
+                case "textDocument/linkedEditingRange":
                     await DispatchFeatureRequestAsync(
                             method,
                             RequireIdentifier(hasIdentifier, identifier),
@@ -434,15 +441,33 @@ internal sealed class LanguageServerHost
             case "textDocument/completion":
             case "textDocument/hover":
             case "textDocument/definition":
+            case "textDocument/signatureHelp":
+            case "textDocument/references":
+            case "textDocument/documentHighlight":
+            case "textDocument/prepareRename":
+            case "textDocument/rename":
+            case "textDocument/linkedEditingRange":
             {
                 var (documentUri, position) = GetDocumentPosition(parameters);
+                var newName = method == "textDocument/rename"
+                    ? GetRequiredString(parameters, "newName")
+                    : null;
                 if (!IsOpenAndSupported(documentUri))
                 {
+                    if (method == "textDocument/rename")
+                    {
+                        throw new LanguageServerProtocolRequestException(
+                            RequestFailedCode,
+                            "The document is not open in the Viu language server.");
+                    }
+
                     inlineResult = method switch
                     {
                         "textDocument/completion" =>
                             CreateCompletionList(new JsonArray(), isIncomplete: false),
-                        "textDocument/definition" => new JsonArray(),
+                        "textDocument/definition" or
+                        "textDocument/references" or
+                        "textDocument/documentHighlight" => new JsonArray(),
                         _ => null,
                     };
                     return null;
@@ -457,6 +482,9 @@ internal sealed class LanguageServerHost
                     ClientCapabilities = clientCapabilities,
                     DocumentUri = documentUri,
                     Position = position,
+                    IncludeDeclaration = method == "textDocument/references" &&
+                        GetIncludeDeclaration(parameters),
+                    NewName = newName,
                 };
             }
 
@@ -689,6 +717,12 @@ internal sealed class LanguageServerHost
             "textDocument/documentSymbol" => ComputeDocumentSymbolResult(request, cancellationToken),
             "textDocument/foldingRange" => ComputeFoldingRangeResult(request, cancellationToken),
             "textDocument/semanticTokens/full" => ComputeSemanticTokenResult(request, cancellationToken),
+            "textDocument/signatureHelp" => ComputeSignatureHelpResult(request, cancellationToken),
+            "textDocument/references" => ComputeReferencesResult(request, cancellationToken),
+            "textDocument/documentHighlight" => ComputeDocumentHighlightResult(request, cancellationToken),
+            "textDocument/prepareRename" => ComputePrepareRenameResult(request, cancellationToken),
+            "textDocument/rename" => ComputeRenameResult(request, cancellationToken),
+            "textDocument/linkedEditingRange" => ComputeLinkedEditingRangeResult(request, cancellationToken),
             _ => ComputeCodeActionResult(request, cancellationToken),
         };
 
@@ -912,6 +946,210 @@ internal sealed class LanguageServerHost
 
         return locations;
     }
+
+    /// <summary>
+    /// Translates signature help ([V01.01.12.07]). A parameter label is sent as an offset pair when
+    /// the client supports it, because a parameter's text can occur twice in one signature; otherwise
+    /// as the substring itself, which the protocol requires every client to accept.
+    /// </summary>
+    private JsonNode? ComputeSignatureHelpResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var help = languageService.GetSignatureHelp(
+            request.DocumentUri,
+            request.Position,
+            cancellationToken);
+        if (help is null)
+        {
+            return null;
+        }
+
+        var markdown = request.ClientCapabilities.SignatureHelpSupportsMarkdown;
+        var signatures = new JsonArray();
+        foreach (var signature in help.Signatures)
+        {
+            var parameters = new JsonArray();
+            foreach (var parameter in signature.Parameters)
+            {
+                var information = new JsonObject
+                {
+                    ["label"] = request.ClientCapabilities.SignatureHelpSupportsLabelOffsets
+                        ? new JsonArray(
+                            parameter.LabelStart,
+                            parameter.LabelStart + parameter.Label.Length)
+                        : parameter.Label,
+                };
+                if (parameter.Documentation is not null)
+                {
+                    information["documentation"] =
+                        LanguageServerMarkupContent.Create(parameter.Documentation, markdown);
+                }
+
+                parameters.Add((JsonNode)information);
+            }
+
+            var signatureInformation = new JsonObject
+            {
+                ["label"] = signature.Label,
+                ["parameters"] = parameters,
+            };
+            if (signature.Documentation is not null)
+            {
+                signatureInformation["documentation"] =
+                    LanguageServerMarkupContent.Create(signature.Documentation, markdown);
+            }
+
+            signatures.Add((JsonNode)signatureInformation);
+        }
+
+        return new JsonObject
+        {
+            ["signatures"] = signatures,
+            ["activeSignature"] = help.ActiveSignature,
+            ["activeParameter"] = help.ActiveParameter,
+        };
+    }
+
+    private JsonNode ComputeReferencesResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var locations = new JsonArray();
+        foreach (var location in languageService.GetReferences(
+                     request.DocumentUri,
+                     request.Position,
+                     request.IncludeDeclaration,
+                     cancellationToken))
+        {
+            if (TryCreateDocumentUri(location.FilePath, out var uri))
+            {
+                locations.Add((JsonNode)new JsonObject
+                {
+                    ["uri"] = uri,
+                    ["range"] = ToJsonRange(location.Range),
+                });
+            }
+        }
+
+        return locations;
+    }
+
+    private JsonNode ComputeDocumentHighlightResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var highlights = new JsonArray();
+        foreach (var highlight in languageService.GetDocumentHighlights(
+                     request.DocumentUri,
+                     request.Position,
+                     cancellationToken))
+        {
+            highlights.Add((JsonNode)new JsonObject
+            {
+                ["range"] = ToJsonRange(highlight.Range),
+                ["kind"] = (int)highlight.Kind,
+            });
+        }
+
+        return highlights;
+    }
+
+    private JsonNode? ComputePrepareRenameResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var target = languageService.PrepareRename(
+            request.DocumentUri,
+            request.Position,
+            cancellationToken);
+        return target is null
+            ? null
+            : new JsonObject
+            {
+                ["range"] = ToJsonRange(target.Range),
+                ["placeholder"] = target.Placeholder,
+            };
+    }
+
+    /// <summary>
+    /// Translates a rename into a <c>WorkspaceEdit</c> keyed by document URI ([V01.01.12.07]). A
+    /// refused rename is a <c>RequestFailed</c> error carrying the reason, which editors show the
+    /// author, rather than an empty edit that would look like success.
+    /// </summary>
+    private JsonNode ComputeRenameResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = languageService.GetRenameEdits(
+            request.DocumentUri,
+            request.Position,
+            request.NewName!,
+            cancellationToken);
+        if (result.FailureReason is not null)
+        {
+            throw new LanguageServerProtocolRequestException(RequestFailedCode, result.FailureReason);
+        }
+
+        var changes = new JsonObject();
+        foreach (var file in result.Changes)
+        {
+            if (!TryCreateDocumentUri(file.FilePath, out var uri))
+            {
+                throw new LanguageServerProtocolRequestException(
+                    RequestFailedCode,
+                    $"The rename would edit '{file.FilePath}', which has no document URI.");
+            }
+
+            var edits = new JsonArray();
+            foreach (var edit in file.Edits)
+            {
+                edits.Add((JsonNode)new JsonObject
+                {
+                    ["range"] = ToJsonRange(edit.Range),
+                    ["newText"] = edit.NewText,
+                });
+            }
+
+            changes[uri] = edits;
+        }
+
+        return new JsonObject { ["changes"] = changes };
+    }
+
+    private JsonNode? ComputeLinkedEditingRangeResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var linked = languageService.GetLinkedEditingRanges(
+            request.DocumentUri,
+            request.Position,
+            cancellationToken);
+        if (linked is null)
+        {
+            return null;
+        }
+
+        var ranges = new JsonArray();
+        foreach (var range in linked.Ranges)
+        {
+            ranges.Add((JsonNode)ToJsonRange(range));
+        }
+
+        var result = new JsonObject { ["ranges"] = ranges };
+        if (linked.WordPattern is not null)
+        {
+            result["wordPattern"] = linked.WordPattern;
+        }
+
+        return result;
+    }
+
+    private static bool GetIncludeDeclaration(JsonElement parameters)
+        => parameters.TryGetProperty("context", out var context) &&
+            context.ValueKind == JsonValueKind.Object &&
+            context.TryGetProperty("includeDeclaration", out var includeDeclaration) &&
+            includeDeclaration.ValueKind == JsonValueKind.True;
 
     private static bool TryCreateDocumentUri(string filePath, out string uri)
     {
@@ -1386,7 +1624,7 @@ internal sealed class LanguageServerHost
             ["items"] = items,
         };
 
-    private static JsonObject CreateInitializeResult()
+    private static JsonObject CreateInitializeResult(LanguageServerClientCapabilities capabilities)
         => new()
         {
             ["capabilities"] = new JsonObject
@@ -1425,6 +1663,19 @@ internal sealed class LanguageServerHost
                 {
                     ["codeActionKinds"] = new JsonArray("quickfix"),
                 },
+                // [V01.01.12.07] Parameter hints open on '(' and move on ','; ')' re-triggers so a
+                // closed inner call hands the hint back to the enclosing one.
+                ["signatureHelpProvider"] = new JsonObject
+                {
+                    ["triggerCharacters"] = new JsonArray("(", ","),
+                    ["retriggerCharacters"] = new JsonArray(")"),
+                },
+                ["referencesProvider"] = true,
+                ["documentHighlightProvider"] = true,
+                ["renameProvider"] = capabilities.RenameSupportsPrepare
+                    ? new JsonObject { ["prepareProvider"] = true }
+                    : JsonValue.Create(true),
+                ["linkedEditingRangeProvider"] = true,
             },
             ["serverInfo"] = new JsonObject
             {

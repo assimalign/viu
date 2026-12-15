@@ -346,22 +346,6 @@ internal static class ViuCompletionCatalog
         Method("Batch", "IDisposable Batch()", "Opens an exception-safe reactive notification batch.", "09"),
     ];
 
-    internal static IReadOnlyList<LanguageCompletionItem> StyleProperties { get; } =
-    [
-        CssProperty("display", "Controls the element's display layout.", "01"),
-        CssProperty("color", "Sets the foreground color.", "02"),
-        CssProperty("background", "Sets background layers.", "03"),
-        CssProperty("font-size", "Sets the font size.", "04"),
-        CssProperty("margin", "Sets outer spacing.", "05"),
-        CssProperty("padding", "Sets inner spacing.", "06"),
-        CssProperty("width", "Sets the element width.", "07"),
-        CssProperty("height", "Sets the element height.", "08"),
-        CssProperty("gap", "Sets grid or flex spacing.", "09"),
-        CssProperty("grid-template-columns", "Defines grid columns.", "10"),
-        CssProperty("align-items", "Aligns flex or grid children.", "11"),
-        CssProperty("justify-content", "Distributes flex or grid children.", "12"),
-    ];
-
     private static LanguageCompletionItem Snippet(
         string label,
         string detail,
@@ -466,10 +450,4 @@ internal static class ViuCompletionCatalog
             $"Registers a callback that {behavior} — the root-level equivalent of " +
                 $"`Context.Lifecycle.{label}`, inherited by every component. Specified by `[CMP-32]`.",
             "08");
-
-    private static LanguageCompletionItem CssProperty(
-        string label,
-        string documentation,
-        string sortText)
-        => Snippet(label, "CSS property", documentation, $"{label}: $1;", sortText);
 }

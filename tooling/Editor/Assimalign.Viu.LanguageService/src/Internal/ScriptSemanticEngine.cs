@@ -49,7 +49,7 @@ namespace Assimalign.Viu.LanguageService;
 /// build guards with <c>#if</c> compile into the editor compilation exactly as the build sees
 /// them.
 /// </remarks>
-internal sealed class ScriptSemanticEngine
+internal sealed partial class ScriptSemanticEngine
 {
     private const string AdoptedComponentBaseMetadataName =
         "Assimalign.Viu.Components.ComponentBase";
