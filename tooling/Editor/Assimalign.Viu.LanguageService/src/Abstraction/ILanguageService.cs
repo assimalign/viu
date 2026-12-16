@@ -317,6 +317,34 @@ public interface ILanguageService
         CancellationToken cancellationToken = default)
         => null;
 
+    /// <summary>
+    /// Computes the edits that format a document, or the lines of one range of it. [V01.01.12.07]
+    /// </summary>
+    /// <remarks>
+    /// Every returned edit changes only whitespace: removing all whitespace from the document gives the
+    /// same text before and after the edits are applied. Formatting is idempotent, so formatting the
+    /// result again returns no edits. A block whose markup or C# would change meaning under a
+    /// whitespace edit is left as written, and a document that does not parse into its blocks returns
+    /// no edits.
+    /// </remarks>
+    /// <param name="documentUri">The document URI used by the editor.</param>
+    /// <param name="options">The editor's formatting preferences; <c>.editorconfig</c> overrides them.</param>
+    /// <param name="range">
+    /// The range to format, widened to whole lines, or <see langword="null"/> for the whole document.
+    /// No returned edit falls outside it.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// The token that cancels the computation. Cancellation is cooperative; a canceled call throws
+    /// <see cref="System.OperationCanceledException"/> and leaves no service state modified.
+    /// </param>
+    /// <returns>The non-overlapping edits in document order, or an empty list when nothing changes.</returns>
+    IReadOnlyList<LanguageTextEdit> GetFormattingEdits(
+        string documentUri,
+        LanguageFormattingOptions options,
+        LanguageRange? range = null,
+        CancellationToken cancellationToken = default)
+        => System.Array.Empty<LanguageTextEdit>();
+
     /// <summary>Computes the deferred documentation body for a previously returned completion item.</summary>
     /// <param name="documentUri">The document URI used by the editor.</param>
     /// <param name="completionLabel">The label of the completion item being resolved.</param>

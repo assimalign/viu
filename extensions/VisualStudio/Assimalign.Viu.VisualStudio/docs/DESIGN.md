@@ -127,8 +127,9 @@ syntax-only Roslyn parse of the script block, cached on the block text; no compi
 workspace), semantic `@script` completion when the host feeds a restored project context
 ([V01.01.12.23] #259 — an artifact-fed `CSharpCompilation` answered through
 `SemanticModel.LookupSymbols`; still no workspace), and completion plus authored-rule hover for
-class selectors declared in the current component's `<style>` blocks. It never loads a Roslyn
-workspace.
+class selectors declared in the current component's `<style>` blocks. None of those features loads a
+Roslyn workspace or a project; document formatting (below) uses an in-memory `AdhocWorkspace` only to
+run Roslyn's formatter over the script text.
 
 Navigation and refactoring ([V01.01.12.07]) run over the same artifact-fed compilation. Signature
 help binds the enclosing argument list in the generated document; inside a template expression, a
@@ -160,6 +161,25 @@ name, inserted after the script block's last `using` (preferred when only one na
 An event binding whose whole value is an undeclared name (`@click="OnSave"`) offers to create
 `private void OnSave()` as the script block's last member, which binds through the render glue's
 parameterless `Action` handler overload.
+
+Document and range formatting ([V01.01.12.07]) change whitespace only. Every result is checked
+before it is returned: with all whitespace removed, the formatted text must equal the original, and
+it must re-parse into the same blocks with no new errors. A failed check returns no edits.
+- The container pass removes whitespace before the first block, keeps exactly one blank line between
+  blocks, and ends the file with one line break. Text between blocks that is not whitespace, such as
+  a container comment, is kept exactly as written.
+- `@script` C# is formatted by Roslyn's `Formatter`. The block splits at the build's using/member line
+  boundary (`ScriptBlockAnalyzer`), and each region is formatted inside a synthetic
+  `namespace __ViuFormat { }` or `class __ViuFormat { }` wrapper that sits one level deep, like the
+  body of `@script {`. The two syntax trees are compared token by token, so each edit is a single
+  whitespace run between two tokens.
+- Indentation comes from the request's `tabSize` and `insertSpaces`, overridden by `.editorconfig`
+  for the `.viu` path. `csharp_*` rules come from the repository's `[*.cs]` sections, which the
+  `AdhocWorkspace` project reads as analyzer config documents.
+- Template and style bodies are not formatted yet. Neither are `.vue` documents or a document whose
+  container has errors.
+- The server warms the formatter in the background when it opens the first document, because the
+  first `Formatter` call loads composition parts and takes about a second.
 
 `LanguageCompletionItem.ColorValue` and the Language Server Protocol `Color` completion kind remain
 as dormant, generic transport. If a future completion producer supplies a computed CSS value, the

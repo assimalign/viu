@@ -27,5 +27,9 @@
          no MSBuild) at service runtime ([V01.01.12.07.04], #261). Runtime assets must flow to the
          Assimalign.Viu.LanguageServer publish, so no PrivateAssets here. -->
     <ViuPackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- Document formatting ([V01.01.12.07]) runs Roslyn's Formatter over an in-memory AdhocWorkspace
+         (no MSBuild, no project load) for @script C#. Runtime assets must flow to the language-server
+         publish, so no PrivateAssets here. -->
+    <ViuPackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
   </ItemGroup>
 </Project>

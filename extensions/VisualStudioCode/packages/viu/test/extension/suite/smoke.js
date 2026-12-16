@@ -127,5 +127,28 @@ module.exports = [
         } finally {
             await revertActiveEditor();
         }
+    }],
+
+    ['Format Document formats the script block through the language server', async () => {
+        const { uri, document, editor } = await openCounter();
+        const closingBrace = findLine(
+            document,
+            (text) => text === '}',
+            'closing the @script block at column 0');
+        try {
+            await editor.edit((builder) => builder.insert(new vscode.Position(closingBrace, 0), 'private   int    probe;\n'));
+            const edits = await vscode.commands.executeCommand(
+                'vscode.executeFormatDocumentProvider',
+                uri,
+                { tabSize: 4, insertSpaces: true });
+            assert.ok(Array.isArray(edits) && edits.length > 0, 'the server returned formatting edits');
+
+            const workspaceEdit = new vscode.WorkspaceEdit();
+            workspaceEdit.set(uri, edits);
+            await vscode.workspace.applyEdit(workspaceEdit);
+            assert.equal(document.lineAt(closingBrace).text, '    private int probe;');
+        } finally {
+            await revertActiveEditor();
+        }
     }]
 ];

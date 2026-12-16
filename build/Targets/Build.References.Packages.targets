@@ -30,14 +30,12 @@
         <_ViuPackage Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
         <_ViuPackage Include="System.Text.Encoding.CodePages" Version="8.0.0" />
         <_ViuPackage Include="System.Threading.Tasks.Extensions" Version="4.6.0" />
-        <!-- Removed ([V01.01.12.23], #259): Microsoft.CodeAnalysis.CSharp.Workspaces 5.0.0 and
-             Microsoft.CodeAnalysis.Workspaces.MSBuild 5.0.0 had zero consumers, and the semantic
-             IntelliSense increment deliberately ships without a workspace (SemanticModel over an
-             artifact-fed CSharpCompilation — no MSBuildWorkspace, no MEF host). If a future
-             increment adopts CompletionService, the Workspaces/Features packages must re-enter at
-             the single Microsoft.CodeAnalysis 5.3.x line above (5.3.0 exists on nuget.org) WITHOUT
-             PrivateAssets=all, mirroring the CSharp precedent, so their runtime assets flow into
-             the self-contained language-server publish. -->
+        <!-- Assimalign.Viu.LanguageService formats .viu @script C# with Roslyn's Formatter at RUNTIME
+             ([V01.01.12.07], owner decision 2026-12-16). Workspaces.MSBuild removed in #259 stays out:
+             formatting runs over an in-memory AdhocWorkspace with no MSBuild and no project load. On the
+             single Microsoft.CodeAnalysis 5.3.x line and without PrivateAssets, as the CSharp entry above,
+             so its runtime assets flow into the self-contained language-server publish. -->
+        <_ViuPackage Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" />
         <!-- Flagged for a separate cleanup item ([V01.01.12.23], #259): Microsoft.Build (unlike
              Microsoft.Build.Framework/Utilities.Core below) and Microsoft.Build.Locator also have
              zero consumers today. They are retained pending that item — do not fold their removal
