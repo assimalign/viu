@@ -71,8 +71,10 @@ Rename refuses a component parameter or event, because parent templates pass tho
 attribute strings rather than as C# references ([V01.01.12.07](https://github.com/assimalign/viu/issues/96)).
 
 Formatting changes whitespace only. `@script` C# is formatted the way Visual Studio formats a `.cs`
-file. There is exactly one blank line between blocks and one final line break. Template and style
-bodies are left as written for now. Indentation follows your editor settings unless `.editorconfig`
+file. Template and CSS style bodies are re-indented one level per nesting depth, with the block's
+content one level deep; attributes are never re-wrapped, and preformatted text, comments, and quoted
+values keep their whitespace. There is exactly one blank line between blocks and one final line
+break. Indentation follows your editor settings unless `.editorconfig`
 overrides them, and `csharp_*` rules in its `[*.cs]` sections apply to `@script`. Format on save is
 off, as it is for every language in Visual Studio Code. To turn it on, add
 `"[viu]": { "editor.formatOnSave": true }` to your settings.

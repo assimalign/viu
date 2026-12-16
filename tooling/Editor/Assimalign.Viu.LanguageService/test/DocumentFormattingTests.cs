@@ -12,9 +12,9 @@ namespace Assimalign.Viu.LanguageService.Tests;
 
 /// <summary>
 /// Pins <c>.viu</c> document formatting ([V01.01.12.07]): the edits change whitespace only, formatting
-/// is idempotent, <c>@script</c> C# follows Roslyn's formatter one level inside the block, the container
-/// keeps exactly one blank line between blocks and one final line break, and a block the formatter does
-/// not own yet (template, style) is left exactly as written.
+/// is idempotent, <c>@script</c> C# follows Roslyn's formatter one level inside the block, the template
+/// and CSS style blocks are re-indented without reflowing, and the container keeps exactly one blank
+/// line between blocks and one final line break.
 /// </summary>
 public class DocumentFormattingTests
 {
@@ -88,23 +88,104 @@ public class DocumentFormattingTests
     [Fact]
     public void GetFormattingEdits_Container_KeepsOneBlankLineBetweenBlocksAndOneFinalLineBreak()
     {
-        var formatted = Format("\n\n<template>\n  <p>a</p>\n</template>   \n\n\n\n@script {\n    private int count;\n}\n\n\n<style>\n.a { color: red; }\n</style>");
+        var formatted = Format("\n\n<template>\n    <p>a</p>\n</template>   \n\n\n\n@script {\n    private int count;\n}\n\n\n<style>\n.a { color: red; }\n</style>");
 
-        formatted.ShouldBe("<template>\n  <p>a</p>\n</template>\n\n@script {\n    private int count;\n}\n\n<style>\n.a { color: red; }\n</style>\n");
+        formatted.ShouldBe("<template>\n    <p>a</p>\n</template>\n\n@script {\n    private int count;\n}\n\n<style>\n    .a { color: red; }\n</style>\n");
     }
 
     [Fact]
     public void GetFormattingEdits_ContainerComment_IsKeptExactly()
     {
-        const string source = "<template>\n  <p>a</p>\n</template>\n<!-- keep   this -->\n\n\n@script {\n    private int count;\n}\n";
+        const string source = "<template>\n    <p>a</p>\n</template>\n<!-- keep   this -->\n\n\n@script {\n    private int count;\n}\n";
 
         Format(source).ShouldBe(source);
     }
 
     [Fact]
-    public void GetFormattingEdits_TemplateAndStyleBodies_AreLeftAsWritten()
+    public void GetFormattingEdits_Template_IndentsByElementDepth()
     {
-        const string source = "<template>\n<div>\n        <span>x</span>\n</div>\n</template>\n\n<style>\n.a {\ncolor:red;\n      }\n</style>\n";
+        var formatted = Format("<template>\n<div>\n<span>x</span>\n  </div>\n</template>\n");
+
+        formatted.ShouldBe("<template>\n    <div>\n        <span>x</span>\n    </div>\n</template>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_TemplateWrappedAttributes_IndentOneLevelPastTheirTag()
+    {
+        var formatted = Format(
+            "<template>\n<button\ntype=\"button\"\n      @click=\"Increment\">\nGo\n</button>\n<Card\n:title=\"Title\"\n/>\n</template>\n");
+
+        formatted.ShouldBe(
+            "<template>\n    <button\n        type=\"button\"\n        @click=\"Increment\">\n        Go\n    </button>\n    <Card\n        :title=\"Title\"\n    />\n</template>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_TemplateVoidAndSelfClosingElements_OpenNoLevel()
+    {
+        var formatted = Format("<template>\n<div>\n<img src=\"a.png\">\n<br>\n<Card />\n<p>x</p>\n</div>\n</template>\n");
+
+        formatted.ShouldBe(
+            "<template>\n    <div>\n        <img src=\"a.png\">\n        <br>\n        <Card />\n        <p>x</p>\n    </div>\n</template>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_TemplatePreformattedText_IsNeverReindented()
+    {
+        var formatted = Format("<template>\n<div>\n<pre>\n  keep\n     this\n</pre>\n</div>\n</template>\n");
+
+        formatted.ShouldBe("<template>\n    <div>\n        <pre>\n  keep\n     this\n</pre>\n    </div>\n</template>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_TemplateCommentsExpressionsAndQuotedValues_KeepTheirInnerLines()
+    {
+        const string source =
+            "<template>\n<div>\n<!-- a\n      b -->\n<p>{{ First +\n  Second }}</p>\n<p :class=\"{\n  active: IsActive }\">x</p>\n</div>\n</template>\n";
+
+        var formatted = Format(source);
+
+        formatted.ShouldBe(
+            "<template>\n    <div>\n        <!-- a\n      b -->\n        <p>{{ First +\n  Second }}</p>\n        <p :class=\"{\n  active: IsActive }\">x</p>\n    </div>\n</template>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_TemplateWithUnclosedElement_IsLeftAsWritten()
+    {
+        const string source = "<template>\n<div>\n<span>\n</div>\n</template>\n";
+
+        Format(source).ShouldBe(source);
+    }
+
+    [Fact]
+    public void GetFormattingEdits_TemplateTrailingWhitespace_IsRemoved()
+    {
+        Format("<template>\n    <p>a</p>   \n</template>\n").ShouldBe("<template>\n    <p>a</p>\n</template>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_Style_IndentsByBraceDepthAndSpacesBracesAndColons()
+    {
+        var formatted = Format(
+            "<style>\n.a{\ncolor:red;\n      }\n@media (min-width: 10px) {\n.b   {\nmargin : 0;\n}\n}\n</style>\n");
+
+        formatted.ShouldBe(
+            "<style>\n    .a {\n        color: red;\n    }\n    @media (min-width: 10px) {\n        .b {\n            margin: 0;\n        }\n    }\n</style>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_Style_KeepsSelectorsCustomPropertiesStringsUrlsAndComments()
+    {
+        var formatted = Format(
+            "<style>\n.a:hover{\n--gap:   4px;\nbackground: url(a   b.png);\ncontent:\"a  :  b\";\n/* keep   :  this */\n}\n</style>\n");
+
+        formatted.ShouldBe(
+            "<style>\n    .a:hover {\n        --gap:   4px;\n        background: url(a   b.png);\n        content: \"a  :  b\";\n        /* keep   :  this */\n    }\n</style>\n");
+    }
+
+    [Fact]
+    public void GetFormattingEdits_StyleInAnotherLanguage_IsLeftAsWritten()
+    {
+        const string source = "<style lang=\"scss\">\n.a{\ncolor:red;\n}\n</style>\n";
 
         Format(source).ShouldBe(source);
     }
@@ -120,9 +201,9 @@ public class DocumentFormattingTests
     [Fact]
     public void GetFormattingEdits_CarriageReturnLineFeed_KeepsTheDocumentsLineBreaks()
     {
-        var formatted = Format("<template>\r\n  <p>a</p>\r\n</template>\r\n@script {\r\nprivate int count;\r\n}");
+        var formatted = Format("<template>\r\n    <p>a</p>\r\n</template>\r\n@script {\r\nprivate int count;\r\n}");
 
-        formatted.ShouldBe("<template>\r\n  <p>a</p>\r\n</template>\r\n\r\n@script {\r\n    private int count;\r\n}\r\n");
+        formatted.ShouldBe("<template>\r\n    <p>a</p>\r\n</template>\r\n\r\n@script {\r\n    private int count;\r\n}\r\n");
     }
 
     [Fact]
@@ -174,7 +255,7 @@ public class DocumentFormattingTests
     [Fact]
     public void GetFormattingEdits_RangeInTemplate_NeverTouchesTheScript()
     {
-        const string source = "<template>\n  <p>a</p>\n</template>\n@script {\nprivate   int count;\n}\n";
+        const string source = "<template>\n<p>a</p>\n</template>\n@script {\nprivate   int count;\n}\n";
         var service = Open(source);
 
         var edits = service.GetFormattingEdits(
@@ -182,7 +263,7 @@ public class DocumentFormattingTests
             FourSpaces,
             new LanguageRange(new LanguagePosition(0, 0), new LanguagePosition(1, 3)));
 
-        edits.ShouldBeEmpty();
+        Apply(source, edits).ShouldBe("<template>\n    <p>a</p>\n</template>\n@script {\nprivate   int count;\n}\n");
     }
 
     [Fact]
