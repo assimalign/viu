@@ -16,7 +16,8 @@ namespace Assimalign.Viu.LanguageService;
 /// The container pass owns the text between blocks: no whitespace before the first block, exactly
 /// one blank line between blocks, and one final line break. Text between blocks that is not
 /// whitespace (a container comment) is left exactly as written. The <c>@script</c> block is formatted
-/// by <see cref="ScriptFormatter"/>. Template and style bodies are not changed yet.
+/// by <see cref="ScriptFormatter"/>, the template by <see cref="TemplateFormatter"/>, and each CSS style
+/// block by <see cref="StyleFormatter"/>.
 /// <para>
 /// Every result is verified before it is returned: applying the edits must change whitespace only, and
 /// the result must parse into the same blocks with no new errors. A result that fails either check is
@@ -53,6 +54,16 @@ internal static class ViuDocumentFormatter
         {
             cancellationToken.ThrowIfCancellationRequested();
             edits.AddRange(ScriptFormatter.Format(filePath, script, settings, cancellationToken));
+        }
+
+        if (syntax.Template is { } template)
+        {
+            edits.AddRange(TemplateFormatter.Format(template, settings));
+        }
+
+        foreach (var style in syntax.Styles)
+        {
+            edits.AddRange(StyleFormatter.Format(style, settings));
         }
 
         edits.Sort((left, right) => left.Start.CompareTo(right.Start));

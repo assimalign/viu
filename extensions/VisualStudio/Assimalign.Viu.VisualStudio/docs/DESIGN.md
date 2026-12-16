@@ -176,8 +176,18 @@ it must re-parse into the same blocks with no new errors. A failed check returns
 - Indentation comes from the request's `tabSize` and `insertSpaces`, overridden by `.editorconfig`
   for the `.viu` path. `csharp_*` rules come from the repository's `[*.cs]` sections, which the
   `AdhocWorkspace` project reads as analyzer config documents.
-- Template and style bodies are not formatted yet. Neither are `.vue` documents or a document whose
-  container has errors.
+- `<template>` bodies are re-indented, never reprinted. A lexical pass indents each line one level
+  per open element, with the block's own content one level deep; a tag whose attributes wrap keeps
+  them on their lines, one level deeper than the tag. Lines that start inside a quoted attribute
+  value, a comment, a `{{ }}` interpolation, or a `pre`/`textarea`/`script`/`style` element are left
+  alone, because their whitespace can matter. Attributes are never re-wrapped. A template that the
+  parser reports errors for, or whose closing tags do not match, gets no template edits.
+- `<style>` bodies in CSS (no `lang`, or `lang="css"`) are re-indented lexically, one level per open
+  brace with the block's content one level deep, because the CSS syntax tree drops comments and so
+  cannot be reprinted. The pass also puts one space before `{` and normalizes a declaration's colon
+  to `property: value`. Comments, strings, `url(...)`, and custom properties (`--name`) are left as
+  written. Other style languages and unbalanced braces get no style edits.
+- `.vue` documents and a document whose container has errors are not formatted.
 - The server warms the formatter in the background when it opens the first document, because the
   first `Formatter` call loads composition parts and takes about a second.
 

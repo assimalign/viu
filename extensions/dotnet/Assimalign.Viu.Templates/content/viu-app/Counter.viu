@@ -22,51 +22,51 @@
 }
 
 <style>
-:root {
-    color-scheme: light dark;
-    font-family: system-ui, sans-serif;
-}
+    :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+    }
 
-body {
-    margin: 0;
-}
+    body {
+        margin: 0;
+    }
 
-.application-shell {
-    align-items: center;
-    display: flex;
-    justify-content: center;
-    min-height: 100vh;
-}
+    .application-shell {
+        align-items: center;
+        display: flex;
+        justify-content: center;
+        min-height: 100vh;
+    }
 
-.counter {
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    border-radius: 1rem;
-    display: grid;
-    gap: 1rem;
-    max-width: 26rem;
-    padding: 2rem;
-    text-align: center;
-}
+    .counter {
+        border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+        border-radius: 1rem;
+        display: grid;
+        gap: 1rem;
+        max-width: 26rem;
+        padding: 2rem;
+        text-align: center;
+    }
 
-.counter h1,
-.counter p {
-    margin: 0;
-}
+    .counter h1,
+    .counter p {
+        margin: 0;
+    }
 
-.eyebrow {
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
+    .eyebrow {
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
 
-.count {
-    font-size: 2rem;
-    font-variant-numeric: tabular-nums;
-}
+    .count {
+        font-size: 2rem;
+        font-variant-numeric: tabular-nums;
+    }
 
-button {
-    cursor: pointer;
-    font: inherit;
-    padding: 0.65rem 1rem;
-}
+    button {
+        cursor: pointer;
+        font: inherit;
+        padding: 0.65rem 1rem;
+    }
 </style>
