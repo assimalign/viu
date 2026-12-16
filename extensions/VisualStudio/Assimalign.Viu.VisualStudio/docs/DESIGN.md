@@ -183,8 +183,8 @@ it must re-parse into the same blocks with no new errors. A failed check returns
   alone, because their whitespace can matter. Attributes are never re-wrapped. A template that the
   parser reports errors for, or whose closing tags do not match, gets no template edits.
 - `<style>` bodies in CSS (no `lang`, or `lang="css"`) are re-indented lexically, one level per open
-  brace with the block's content one level deep, because the CSS syntax tree drops comments and so
-  cannot be reprinted. The pass also puts one space before `{` and normalizes a declaration's colon
+  brace, with top-level rules at column 0 as `dotnet new viu-app` writes them. The pass is lexical
+  because the CSS syntax tree drops comments and so cannot be reprinted. The pass also puts one space before `{` and normalizes a declaration's colon
   to `property: value`. Comments, strings, `url(...)`, and custom properties (`--name`) are left as
   written. Other style languages and unbalanced braces get no style edits.
 - `.vue` documents and a document whose container has errors are not formatted.
