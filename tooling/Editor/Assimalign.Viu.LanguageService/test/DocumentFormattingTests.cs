@@ -90,7 +90,7 @@ public class DocumentFormattingTests
     {
         var formatted = Format("\n\n<template>\n    <p>a</p>\n</template>   \n\n\n\n@script {\n    private int count;\n}\n\n\n<style>\n.a { color: red; }\n</style>");
 
-        formatted.ShouldBe("<template>\n    <p>a</p>\n</template>\n\n@script {\n    private int count;\n}\n\n<style>\n    .a { color: red; }\n</style>\n");
+        formatted.ShouldBe("<template>\n    <p>a</p>\n</template>\n\n@script {\n    private int count;\n}\n\n<style>\n.a { color: red; }\n</style>\n");
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class DocumentFormattingTests
             "<style>\n.a{\ncolor:red;\n      }\n@media (min-width: 10px) {\n.b   {\nmargin : 0;\n}\n}\n</style>\n");
 
         formatted.ShouldBe(
-            "<style>\n    .a {\n        color: red;\n    }\n    @media (min-width: 10px) {\n        .b {\n            margin: 0;\n        }\n    }\n</style>\n");
+            "<style>\n.a {\n    color: red;\n}\n@media (min-width: 10px) {\n    .b {\n        margin: 0;\n    }\n}\n</style>\n");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class DocumentFormattingTests
             "<style>\n.a:hover{\n--gap:   4px;\nbackground: url(a   b.png);\ncontent:\"a  :  b\";\n/* keep   :  this */\n}\n</style>\n");
 
         formatted.ShouldBe(
-            "<style>\n    .a:hover {\n        --gap:   4px;\n        background: url(a   b.png);\n        content: \"a  :  b\";\n        /* keep   :  this */\n    }\n</style>\n");
+            "<style>\n.a:hover {\n    --gap:   4px;\n    background: url(a   b.png);\n    content: \"a  :  b\";\n    /* keep   :  this */\n}\n</style>\n");
     }
 
     [Fact]

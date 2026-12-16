@@ -7,8 +7,9 @@ using Assimalign.Viu.Syntax.SingleFileComponent;
 namespace Assimalign.Viu.LanguageService;
 
 /// <summary>
-/// Formats a <c>&lt;style&gt;</c> block lexically ([V01.01.12.07]): each line is indented one level
-/// for the block, like the template and script bodies, plus one per open brace; a block's <c>{</c> gets exactly one space before it, and a declaration's
+/// Formats a <c>&lt;style&gt;</c> block lexically ([V01.01.12.07]): top-level rules start at column 0,
+/// as <c>dotnet new viu-app</c> writes them, and each line is indented one level per open brace; a
+/// block's <c>{</c> gets exactly one space before it, and a declaration's
 /// colon gets none before it and one space after it. It never splits or joins lines.
 /// </summary>
 /// <remarks>
@@ -76,7 +77,7 @@ internal static class StyleFormatter
                 }
                 else if (state == State.Normal)
                 {
-                    var level = 1 + depth - (content[indentEnd] == '}' ? 1 : 0) + (parentheses > 0 ? 1 : 0);
+                    var level = depth - (content[indentEnd] == '}' ? 1 : 0) + (parentheses > 0 ? 1 : 0);
                     target = level <= 0 ? string.Empty : string.Concat(Enumerable.Repeat(settings.IndentUnit, level));
                 }
 

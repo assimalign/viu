@@ -71,8 +71,8 @@ Rename refuses a component parameter or event, because parent templates pass tho
 attribute strings rather than as C# references ([V01.01.12.07](https://github.com/assimalign/viu/issues/96)).
 
 Formatting changes whitespace only. `@script` C# is formatted the way Visual Studio formats a `.cs`
-file. Template and CSS style bodies are re-indented one level per nesting depth, with the block's
-content one level deep; attributes are never re-wrapped, and preformatted text, comments, and quoted
+file. Template and CSS style bodies are re-indented one level per nesting depth. Template content
+starts one level deep; top-level style rules start at column 0. Attributes are never re-wrapped, and preformatted text, comments, and quoted
 values keep their whitespace. There is exactly one blank line between blocks and one final line
 break. Indentation follows your editor settings unless `.editorconfig`
 overrides them, and `csharp_*` rules in its `[*.cs]` sections apply to `@script`. Format on save is
