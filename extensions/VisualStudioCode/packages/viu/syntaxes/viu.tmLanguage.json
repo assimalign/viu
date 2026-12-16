@@ -134,42 +134,62 @@
     },
 
     "style-tag-block": {
-      "comment": "FORMAT.md sections 4 and 4.1: <style> is raw text to its matching </style>. The body delegates to source.css so the CSS grammar, not a re-implementation, owns declarations, at-rules, and comments.",
+      "comment": "FORMAT.md sections 4 and 4.1: <style> is raw text to its matching </style>. The body delegates to source.css so the CSS grammar, not a re-implementation, owns declarations, at-rules, and comments. The opening tag may span lines (section 4), and a begin pattern only ever sees one line, so the tag name alone opens the block, #block-start-tag owns the attributes up to '>', and '(?<=/>)' closes a self-closing tag split across lines before any content region opens.",
       "name": "meta.block.style.viu",
-      "begin": "(<)(style)\\b([^>]*?)(>)",
+      "begin": "(<)(style)\\b",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.viu" },
-        "2": { "name": "entity.name.tag.block.viu" },
-        "3": { "patterns": [{ "include": "#tag-attributes" }] },
-        "4": { "name": "punctuation.definition.tag.end.viu" }
+        "2": { "name": "entity.name.tag.block.viu" }
       },
-      "end": "(</)(style)[ \\t]*(>)",
+      "end": "(</)(style)[ \\t]*(>)|(?<=/>)",
       "endCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.viu" },
         "2": { "name": "entity.name.tag.block.viu" },
         "3": { "name": "punctuation.definition.tag.end.viu" }
       },
-      "contentName": "meta.embedded.block.css",
-      "patterns": [{ "include": "source.css" }]
+      "patterns": [
+        { "include": "#block-start-tag" },
+        {
+          "begin": "(?<=>)",
+          "end": "(?=</style[ \\t]*>)",
+          "contentName": "meta.embedded.block.css",
+          "patterns": [{ "include": "source.css" }]
+        }
+      ]
     },
 
     "template-tag-block": {
-      "comment": "FORMAT.md section 4.1: <template> closes at its MATCHING </template>, so this rule includes itself — a nested <template #header> slot fragment consumes its own closer and cannot end the outer block.",
+      "comment": "FORMAT.md section 4.1: <template> closes at its MATCHING </template>, so this rule includes itself — a nested <template #header> slot fragment consumes its own closer and cannot end the outer block. The opening tag may span lines exactly as <style>'s may.",
       "name": "meta.block.template.viu",
-      "begin": "(<)(template)\\b([^>]*?)(>)",
+      "begin": "(<)(template)\\b",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.viu" },
-        "2": { "name": "entity.name.tag.block.viu" },
-        "3": { "patterns": [{ "include": "#tag-attributes" }] },
-        "4": { "name": "punctuation.definition.tag.end.viu" }
+        "2": { "name": "entity.name.tag.block.viu" }
       },
-      "end": "(</)(template)[ \\t]*(>)",
+      "end": "(</)(template)[ \\t]*(>)|(?<=/>)",
       "endCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.viu" },
         "2": { "name": "entity.name.tag.block.viu" },
         "3": { "name": "punctuation.definition.tag.end.viu" }
       },
-      "patterns": [{ "include": "#template-content" }]
+      "patterns": [
+        { "include": "#block-start-tag" },
+        {
+          "begin": "(?<=>)",
+          "end": "(?=</template[ \\t]*>)",
+          "patterns": [{ "include": "#template-content" }]
+        }
+      ]
+    },
+
+    "block-start-tag": {
+      "comment": "The remainder of a <template> or <style> opening tag, from just past the tag name through '>' or '/>', across as many lines as the attributes take.",
+      "begin": "\\G",
+      "end": "(/?>)",
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.end.viu" }
+      },
+      "patterns": [{ "include": "#tag-attributes" }]
     },
 
     "template-content": {

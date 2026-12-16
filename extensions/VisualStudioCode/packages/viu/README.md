@@ -7,8 +7,8 @@ container grammar, and a client that starts the standalone Viu language server o
 
 **Release status.** The package compiles, packages, and starts the same language server the Visual
 Studio extension ships. Release automation targets the Visual Studio Code Marketplace through the
-protected owner setup in [`docs/RELEASING.md`](../../../../docs/RELEASING.md). Open VSX publication,
-extension tests, and a gallery banner remain deferred; the source `version` stays a placeholder
+protected owner setup in [`docs/RELEASING.md`](../../../../docs/RELEASING.md). Open VSX publication
+and a gallery banner remain deferred; the source `version` stays a placeholder
 because release packaging injects the numeric central version without modifying the manifest.
 
 What is deliberately deferred:
@@ -17,14 +17,38 @@ What is deliberately deferred:
 - Semantic tokens. The container grammar is lexical; project-aware template classification,
   component resolution, and `@script` semantic colorization belong to the language server and
   arrive as semantic tokens rather than as TextMate guesses.
-- Per-region comment toggling. `language-configuration.json` is a single document-wide
-  configuration, so <kbd>Ctrl</kbd>+<kbd>/</kbd> uses `<!-- -->` everywhere; making it produce `//`
-  inside `@script` and `/* */` inside `<style>` needs a language-service contribution.
-- A multi-line `<template …>` or `<style …>` opening tag. A TextMate `begin` pattern is matched
-  against one line, so an opening tag split across lines is not recognized as a block opener. The
-  container parser accepts it ([FORMAT.md §4](../../../../libraries/Syntax/Assimalign.Viu.Syntax.SingleFileComponent/docs/FORMAT.md)).
 - Extension bundling. The client is compiled with `tsc` and ships its `node_modules` production
   dependency; there is no esbuild/webpack step yet.
+
+## Comment toggling and multi-line tags
+
+<kbd>Ctrl</kbd>+<kbd>/</kbd> reads its comment syntax from the language of column 1 of each line.
+`package.json` maps the grammar's embedded scopes to the built-in `csharp` and `css` languages, so
+a line comments with `//` inside `@script`, with `/* */` inside `<style>`, and with `<!-- -->` in the
+template and at the top level. No language-service contribution is involved.
+
+A `<template …>` or `<style …>` opening tag may span lines, as the container parser allows
+([FORMAT.md §4](../../../../libraries/Syntax/Assimalign.Viu.Syntax.SingleFileComponent/docs/FORMAT.md)).
+The block rule opens on the tag name and a nested rule owns the attributes up to `>` or `/>`, so
+the attributes, the template content, and the CSS body are colored however the tag is wrapped.
+
+## Tests
+
+| Command | What it checks | Needs |
+| --- | --- | --- |
+| `npm run test:grammar` | `syntaxes/viu.tmLanguage.json` in vscode-textmate, the engine Visual Studio Code runs: block regions, multi-line opening tags, template expressions and directives, and the column-1 scope that Ctrl+/ reads | Node only |
+| `npm run test:extension` | A real Visual Studio Code opens a `dotnet new viu-app` project and asserts TextMate scopes, per-block comment toggling, and a script completion answered by the language server | A staged `server/<rid>/` payload, `VIU_SMOKE_WORKSPACE` set to the generated project, and a display (`xvfb-run -a` on Linux) |
+
+The `visual-studio-code.yml` lane runs both, and uploads the linux-x64 VSIX the smoke tests ran
+against as the `viu-linux-x64-vsix` artifact ([V01.01.12.07.17], #369). Locally:
+
+```powershell
+.\extensions\VisualStudioCode\Build.ps1 -Configuration Release -PackageName viu -RuntimeIdentifier linux-x64
+dotnet new install .\extensions\dotnet\Assimalign.Viu.Templates\content\viu-app
+dotnet new viu-app --name SmokeApplication --output $env:TEMP\viu-smoke
+$env:VIU_SMOKE_WORKSPACE = "$env:TEMP\viu-smoke"
+npm --prefix extensions/VisualStudioCode/packages/viu run test:extension
+```
 
 ## What it contributes
 

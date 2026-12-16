@@ -15,3 +15,6 @@ server/
 
 # vsce package output for each extension package
 *.vsix
+
+# Visual Studio Code builds downloaded by the extension-host smoke tests (@vscode/test-electron)
+.vscode-test/
