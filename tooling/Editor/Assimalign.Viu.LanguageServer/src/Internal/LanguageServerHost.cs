@@ -251,6 +251,8 @@ internal sealed class LanguageServerHost
                 case "textDocument/prepareRename":
                 case "textDocument/rename":
                 case "textDocument/linkedEditingRange":
+                case "textDocument/formatting":
+                case "textDocument/rangeFormatting":
                     await DispatchFeatureRequestAsync(
                             method,
                             RequireIdentifier(hasIdentifier, identifier),
@@ -530,6 +532,36 @@ internal sealed class LanguageServerHost
                 };
             }
 
+            case "textDocument/formatting":
+            case "textDocument/rangeFormatting":
+            {
+                var textDocument = GetRequiredObject(parameters, "textDocument");
+                var documentUri = GetRequiredString(textDocument, "uri");
+                var options = GetFormattingOptions(GetRequiredObject(parameters, "options"));
+                LanguageRange? range = method == "textDocument/rangeFormatting"
+                    ? GetRange(GetRequiredObject(parameters, "range"))
+                    : null;
+
+                // Nothing to format is an empty edit list, never an error ([V01.01.12.07]).
+                if (!IsOpenAndSupported(documentUri))
+                {
+                    inlineResult = new JsonArray();
+                    return null;
+                }
+
+                inlineResult = null;
+                return new LanguageServerPendingRequest
+                {
+                    Method = method,
+                    Identifier = CloneElement(identifier),
+                    IdentifierKey = identifier.GetRawText(),
+                    ClientCapabilities = clientCapabilities,
+                    DocumentUri = documentUri,
+                    FormattingOptions = options,
+                    FormattingRange = range,
+                };
+            }
+
             case "textDocument/documentSymbol":
             case "textDocument/foldingRange":
             case "textDocument/semanticTokens/full":
@@ -723,6 +755,8 @@ internal sealed class LanguageServerHost
             "textDocument/prepareRename" => ComputePrepareRenameResult(request, cancellationToken),
             "textDocument/rename" => ComputeRenameResult(request, cancellationToken),
             "textDocument/linkedEditingRange" => ComputeLinkedEditingRangeResult(request, cancellationToken),
+            "textDocument/formatting" or
+            "textDocument/rangeFormatting" => ComputeFormattingResult(request, cancellationToken),
             _ => ComputeCodeActionResult(request, cancellationToken),
         };
 
@@ -1054,6 +1088,49 @@ internal sealed class LanguageServerHost
 
         return highlights;
     }
+
+    private JsonNode ComputeFormattingResult(
+        LanguageServerPendingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var edits = new JsonArray();
+        foreach (var edit in languageService.GetFormattingEdits(
+                     request.DocumentUri,
+                     request.FormattingOptions!,
+                     request.FormattingRange,
+                     cancellationToken))
+        {
+            edits.Add((JsonNode)new JsonObject
+            {
+                ["range"] = ToJsonRange(edit.Range),
+                ["newText"] = edit.NewText,
+            });
+        }
+
+        return edits;
+    }
+
+    // FormattingOptions (LSP 3.17): tabSize and insertSpaces are required; the final-newline and
+    // trailing-whitespace flags are optional, and an absent flag leaves the formatter's default.
+    private static LanguageFormattingOptions GetFormattingOptions(JsonElement options)
+        => new(
+            GetRequiredInteger(options, "tabSize"),
+            options.TryGetProperty("insertSpaces", out var insertSpaces) &&
+                insertSpaces.ValueKind == JsonValueKind.True)
+        {
+            InsertFinalNewline = GetOptionalBoolean(options, "insertFinalNewline"),
+            TrimTrailingWhitespace = GetOptionalBoolean(options, "trimTrailingWhitespace"),
+        };
+
+    private static bool? GetOptionalBoolean(JsonElement element, string name)
+        => element.TryGetProperty(name, out var value)
+            ? value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => null,
+            }
+            : null;
 
     private JsonNode? ComputePrepareRenameResult(
         LanguageServerPendingRequest request,
@@ -1676,6 +1753,8 @@ internal sealed class LanguageServerHost
                     ? new JsonObject { ["prepareProvider"] = true }
                     : JsonValue.Create(true),
                 ["linkedEditingRangeProvider"] = true,
+                ["documentFormattingProvider"] = true,
+                ["documentRangeFormattingProvider"] = true,
             },
             ["serverInfo"] = new JsonObject
             {

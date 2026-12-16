@@ -47,6 +47,12 @@ internal sealed class LanguageServerPendingRequest
     /// <summary>Gets the completion label for resolve requests.</summary>
     internal string? CompletionLabel { get; init; }
 
+    /// <summary>The editor's formatting preferences, for a formatting request.</summary>
+    internal LanguageFormattingOptions? FormattingOptions { get; init; }
+
+    /// <summary>The range to format, or <see langword="null"/> for the whole document.</summary>
+    internal LanguageRange? FormattingRange { get; init; }
+
     /// <summary>Gets the cloned completion item a resolve request echoes and enriches.</summary>
     internal JsonObject? ResolveItem { get; init; }
 }

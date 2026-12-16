@@ -37,7 +37,7 @@ the attributes, the template content, and the CSS body are colored however the t
 | Command | What it checks | Needs |
 | --- | --- | --- |
 | `npm run test:grammar` | `syntaxes/viu.tmLanguage.json` in vscode-textmate, the engine Visual Studio Code runs: block regions, multi-line opening tags, template expressions and directives, and the column-1 scope that Ctrl+/ reads | Node only |
-| `npm run test:extension` | A real Visual Studio Code opens a `dotnet new viu-app` project and asserts TextMate scopes, per-block comment toggling, and a script completion answered by the language server | A staged `server/<rid>/` payload, `VIU_SMOKE_WORKSPACE` set to the generated project, and a display (`xvfb-run -a` on Linux) |
+| `npm run test:extension` | A real Visual Studio Code opens a `dotnet new viu-app` project and asserts TextMate scopes, per-block comment toggling, a script completion answered by the language server, and Format Document on the script block | A staged `server/<rid>/` payload, `VIU_SMOKE_WORKSPACE` set to the generated project, and a display (`xvfb-run -a` on Linux) |
 
 The `visual-studio-code.yml` lane runs both, and uploads the linux-x64 VSIX the smoke tests ran
 against as the `viu-linux-x64-vsix` artifact ([V01.01.12.07.17], #369). Locally:
@@ -65,10 +65,17 @@ The server provides completion, hover, go-to-definition, find all references, re
 help, symbol highlights, linked opening/closing tag editing, context-aware CSS completion in style
 blocks (properties, values, `var(--…)` custom properties, pseudo-classes, at-rules), quick fixes
 (add a missing `using`, create an undeclared event handler), diagnostics, document outline,
-folding, and semantic tokens. The extension turns on `editor.linkedEditing` for `[viu]` by default so that
+folding, semantic tokens, and Format Document / Format Selection. The extension turns on `editor.linkedEditing` for `[viu]` by default so that
 renaming an opening tag renames its closing tag; set it to `false` in your settings to opt out.
 Rename refuses a component parameter or event, because parent templates pass those by name as
 attribute strings rather than as C# references ([V01.01.12.07](https://github.com/assimalign/viu/issues/96)).
+
+Formatting changes whitespace only. `@script` C# is formatted the way Visual Studio formats a `.cs`
+file. There is exactly one blank line between blocks and one final line break. Template and style
+bodies are left as written for now. Indentation follows your editor settings unless `.editorconfig`
+overrides them, and `csharp_*` rules in its `[*.cs]` sections apply to `@script`. Format on save is
+off, as it is for every language in Visual Studio Code. To turn it on, add
+`"[viu]": { "editor.formatOnSave": true }` to your settings.
 
 Settings: `viu.languageServer.enabled`, `viu.languageServer.path` (point at a server you built
 yourself), and `viu.trace.server`.

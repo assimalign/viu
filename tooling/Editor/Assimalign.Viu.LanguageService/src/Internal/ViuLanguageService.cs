@@ -147,6 +147,8 @@ internal sealed class ViuLanguageService :
         {
             documents.Open(documentUri, text, version);
         }
+
+        ScriptFormatter.WarmInBackground();
     }
 
     public bool ChangeDocument(
@@ -619,6 +621,61 @@ internal sealed class ViuLanguageService :
         return document is not null &&
             context is not null &&
             TextCoordinateConverter.TryGetOffset(document.Text, position, out offset);
+    }
+
+    public IReadOnlyList<LanguageTextEdit> GetFormattingEdits(
+        string documentUri,
+        LanguageFormattingOptions options,
+        LanguageRange? range = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentUri);
+        ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var document = CaptureDocumentSnapshot(documentUri);
+        if (document is null)
+        {
+            return Array.Empty<LanguageTextEdit>();
+        }
+
+        var filePath = GetDocumentFilePath(documentUri);
+        var settings = FormattingSettings.Resolve(filePath, document.Text, options);
+        var edits = ViuDocumentFormatter.Format(document, filePath, settings, cancellationToken);
+        if (edits.Count == 0)
+        {
+            return Array.Empty<LanguageTextEdit>();
+        }
+
+        // Range formatting widens the range to whole lines and keeps only the edits that lie inside it.
+        var rangeStart = 0;
+        var rangeEnd = document.Text.Length;
+        if (range is { } requested)
+        {
+            if (!TextCoordinateConverter.TryGetOffset(document.Text, new LanguagePosition(requested.Start.Line, 0), out rangeStart) ||
+                !TextCoordinateConverter.TryGetOffset(document.Text, requested.End, out rangeEnd))
+            {
+                return Array.Empty<LanguageTextEdit>();
+            }
+
+            var lineEnd = document.Text.IndexOf('\n', rangeEnd);
+            rangeEnd = lineEnd < 0 ? document.Text.Length : lineEnd + 1;
+        }
+
+        var result = new List<LanguageTextEdit>(edits.Count);
+        foreach (var edit in edits)
+        {
+            if (edit.Start >= rangeStart && edit.End <= rangeEnd)
+            {
+                result.Add(new LanguageTextEdit(
+                    new LanguageRange(
+                        TextCoordinateConverter.GetPosition(document.Text, edit.Start),
+                        TextCoordinateConverter.GetPosition(document.Text, edit.End)),
+                    edit.NewText));
+            }
+        }
+
+        return result;
     }
 
     public string? ResolveCompletionDocumentation(
