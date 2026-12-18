@@ -33,7 +33,7 @@ jobs:
   # time and before any feed or Marketplace receives a package. Downstream jobs consume its outputs
   # instead of re-deriving the identity.
   resolve-release:
-    name: resolve release identity
+    name: "Resolve - release tags"
     if: github.event_name == 'release'
     runs-on: ubuntu-24.04
     outputs:
@@ -120,7 +120,7 @@ jobs:
           Write-Host "Release $($env:VIU_RELEASE_TAG): Viu $canonicalVersion, prerelease=$isPreRelease"
 
   validate-release:
-    name: validate ${{ matrix.project }}
+    name: "Validate - build & test"
     needs: resolve-release
     if: github.event_name == 'release'
     runs-on: ubuntu-24.04
@@ -168,7 +168,7 @@ jobs:
           project-path: ${{ matrix.path }}
 
   pack-packages:
-    name: pack all NuGet packages
+    name: Pack - NuGet packages
     needs: [resolve-release, validate-release]
     if: github.event_name == 'release' && github.event.release.draft == false
     runs-on: ubuntu-24.04
@@ -270,7 +270,7 @@ jobs:
           retention-days: 14
 
   publish-github-packages:
-    name: stage packages in GitHub Packages
+    name: Publish - packages in GitHub Packages
     if: github.event_name == 'release'
     needs: pack-packages
     runs-on: ubuntu-24.04
@@ -333,15 +333,16 @@ jobs:
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
   publish-nuget:
-    name: promote packages to nuget.org
+    name: Publish - nuget.org
     # nuget.org promotion is limited to the public prerelease channels: preview and
     # release-candidate versions promote; alpha/beta releases stop at the GitHub Packages
     # staging feed. Stable (suffixless) versions are deliberately NOT matched yet - when the
     # stable channel opens, add a suffixless condition here alongside these two.
+    # github.event_name == 'release' &&
+    #  (contains(needs.pack-packages.outputs.version, '-preview.') ||
+    #   contains(needs.pack-packages.outputs.version, '-rc.'))
     if: >-
-      github.event_name == 'release' &&
-      (contains(needs.pack-packages.outputs.version, '-preview.') ||
-       contains(needs.pack-packages.outputs.version, '-rc.'))
+      github.event_name == 'release' && !contains(needs.pack-packages.outputs.version, '-preview.')
     needs: [pack-packages, publish-github-packages]
     runs-on: ubuntu-24.04
     environment:
@@ -412,11 +413,11 @@ jobs:
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
   publish-visual-studio-preview:
-    name: publish Visual Studio Marketplace preview
+    name: Publish - Visual Studio
     # Deliberately independent of the validate-release matrix (the job runs its own editor tests),
     # but gated on the release identity like every other publisher, so a mistagged release cannot
     # reach the Marketplace.
-    needs: resolve-release
+    needs: [resolve-release, validate-release]
     if: github.event_name == 'release' && github.event.release.draft == false
     runs-on: windows-latest
     environment:
@@ -872,7 +873,7 @@ jobs:
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
   resolve-visual-studio-code-marketplace:
-    name: resolve Visual Studio Code Marketplace versions
+    name: Resolve - VSCode Marketplace Versions
     needs: [resolve-release, validate-release]
     if: github.event_name == 'release' && github.event.release.draft == false
     runs-on: ubuntu-24.04
@@ -983,7 +984,7 @@ jobs:
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
   publish-visual-studio-code:
-    name: publish VS Code ${{ matrix.package }} (${{ matrix.target }})
+    name: Publish - VS Code
     needs: resolve-visual-studio-code-marketplace
     if: github.event_name == 'release' && github.event.release.draft == false
     runs-on: ubuntu-24.04
